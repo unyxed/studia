@@ -1,0 +1,47 @@
+{
+  "version": 1,
+  "habits": [],
+  "habitLogs": {},
+  "tasks": [],
+  "sessions": [
+    {
+      "id": "mpv:2026-06-01:main:Video Course",
+      "label": "Video Course",
+      "seconds": 300,
+      "endedAt": 1780304400000,
+      "date": "2026-06-01"
+    },
+    {
+      "id": "mpv:2026-06-02:main:Video Course",
+      "label": "Video Course",
+      "seconds": 420,
+      "endedAt": 1780390800000,
+      "date": "2026-06-02"
+    },
+    {
+      "id": "mpv:2026-06-02:web:mpv001",
+      "label": "Clip Course",
+      "seconds": 200,
+      "endedAt": 1780394400000,
+      "date": "2026-06-02"
+    },
+    {
+      "id": "s_manual_1",
+      "label": "Focus",
+      "seconds": 1500,
+      "endedAt": 1780398000000,
+      "date": "2026-06-02"
+    }
+  ],
+  "areas": [
+    "Focus",
+    "Coding",
+    "Study",
+    "Reading"
+  ],
+  "prefs": {
+    "focusMinutes": 25,
+    "breakMinutes": 5,
+    "lastLabel": "Focus"
+  }
+}

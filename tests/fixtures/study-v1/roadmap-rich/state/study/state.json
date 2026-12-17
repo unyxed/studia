@@ -1,0 +1,36 @@
+{
+  "version": 1,
+  "lessons": {
+    "main:Web Basics/01 - HTML.mp4": {
+      "pos": 300.0,
+      "duration": 300.0,
+      "seq": 2,
+      "updatedAt": "2026-07-02T12:00:00+00:00",
+      "seen": true,
+      "seenAt": "2026-07-02T12:00:00+00:00"
+    },
+    "main:Databases/01 - SQL.mp4": {
+      "pos": 100.0,
+      "duration": 500.0,
+      "seq": 1,
+      "updatedAt": "2026-07-03T12:00:00+00:00",
+      "seen": false,
+      "seenAt": null
+    },
+    "web:site01/web:basics": {
+      "pos": 0,
+      "duration": 0,
+      "seq": 1,
+      "updatedAt": "2026-07-04T12:00:00+00:00",
+      "seen": true,
+      "seenAt": "2026-07-04T12:00:00+00:00"
+    }
+  },
+  "last": {
+    "lessonId": "main:Databases/01 - SQL.mp4",
+    "at": "2026-07-03T12:05:00+00:00"
+  },
+  "days": {},
+  "window": {},
+  "downloads": {}
+}

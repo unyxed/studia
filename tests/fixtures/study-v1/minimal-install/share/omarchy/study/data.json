@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "habits": [],
+  "habitLogs": {},
+  "tasks": [],
+  "sessions": [],
+  "areas": [
+    "Focus",
+    "Coding",
+    "Study",
+    "Reading"
+  ],
+  "prefs": {
+    "focusMinutes": 25,
+    "breakMinutes": 5,
+    "lastLabel": "Focus"
+  }
+}

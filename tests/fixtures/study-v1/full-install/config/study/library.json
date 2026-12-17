@@ -1,0 +1,185 @@
+{
+  "version": 1,
+  "folders": {
+    "main:Algorithms": {
+      "layout": "course"
+    }
+  },
+  "courses": {
+    "main:Algorithms": {
+      "title": "Algorithms Review",
+      "topic": "Computer Science",
+      "readilyTag": "algorithms-review",
+      "cover": "/nonexistent/study-fixture/cache/covers/algorithms.webp",
+      "order": [
+        "main:Algorithms/2 - Graphs.mp4",
+        "main:Algorithms/1 - Arrays.mp4"
+      ],
+      "tasks": [
+        {
+          "id": "ct_0001",
+          "text": "Finish graph notes",
+          "done": false,
+          "doneAt": null
+        },
+        {
+          "id": "ct_0002",
+          "text": "Do practice set",
+          "done": true,
+          "doneAt": "2026-03-02T10:15:30+00:00"
+        }
+      ],
+      "links": [
+        {
+          "id": "cl_0001",
+          "title": "Reference",
+          "kind": "link",
+          "url": "https://example.invalid/algorithms",
+          "createdAt": "2026-03-01T09:00:00+00:00",
+          "readilySavedAt": "2026-03-01T09:05:00+00:00"
+        },
+        {
+          "id": "cl_0002",
+          "title": "Snippet",
+          "kind": "snippet",
+          "text": "BFS uses a queue.",
+          "createdAt": "2026-03-01T09:10:00+00:00",
+          "truncated": true
+        }
+      ],
+      "futureUnknownCourseField": "synthetic-ignored"
+    },
+    "web:abc123": {
+      "title": "Web Systems",
+      "topic": "Web",
+      "tasks": [],
+      "links": []
+    },
+    "web:def456": {
+      "title": "Systems Articles",
+      "topic": "Systems",
+      "tasks": [],
+      "links": []
+    }
+  },
+  "lessons": {
+    "main:Algorithms/1 - Arrays.mp4": {
+      "title": "Arrays, custom title",
+      "hidden": false,
+      "bookmarks": [
+        {
+          "id": "bm_0001",
+          "at": 90.5,
+          "text": "Amortized analysis",
+          "createdAt": "2026-03-02T11:00:00+00:00"
+        },
+        {
+          "id": "bm_0002",
+          "at": 12,
+          "text": "Why contiguous memory",
+          "createdAt": "2026-03-02T11:05:00+00:00"
+        }
+      ]
+    },
+    "main:Algorithms/2 - Graphs.mp4": {
+      "title": "Graphs (renamed)",
+      "hidden": true,
+      "bookmarks": []
+    },
+    "web:def456/web:intro": {
+      "title": "Introduction (page)",
+      "hidden": false,
+      "bookmarks": []
+    }
+  },
+  "roadmaps": [
+    {
+      "id": "rm_0001",
+      "title": "Backend Path",
+      "readilyTag": "backend-path",
+      "tasks": [
+        {
+          "id": "rt_0001",
+          "text": "Plan weekly study",
+          "done": false,
+          "doneAt": null
+        },
+        {
+          "id": "rt_0002",
+          "text": "Set up lab",
+          "done": true,
+          "doneAt": "2026-04-01T08:00:00+00:00"
+        }
+      ],
+      "links": [
+        {
+          "id": "rl_0001",
+          "title": "Roadmap guide",
+          "kind": "link",
+          "url": "https://example.invalid/backend",
+          "createdAt": "2026-04-01T08:05:00+00:00"
+        }
+      ],
+      "stages": [
+        {
+          "id": "stg_0001",
+          "title": "Foundations",
+          "courseIds": [
+            "main:Algorithms",
+            "web:abc123"
+          ],
+          "tasks": [
+            {
+              "id": "st_0001",
+              "text": "Watch arrays first",
+              "done": false,
+              "doneAt": null
+            }
+          ]
+        },
+        {
+          "id": "stg_0002",
+          "title": "Practice",
+          "courseIds": [
+            "web:def456"
+          ],
+          "tasks": [
+            {
+              "id": "st_0002",
+              "text": "Build tiny demo",
+              "done": true,
+              "doneAt": "2026-04-03T18:30:00+00:00"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "rm_0002",
+      "title": "Empty Roadmap",
+      "tasks": [],
+      "links": [],
+      "stages": []
+    }
+  ],
+  "web": {
+    "web:abc123": {
+      "addedAt": "2026-03-01T08:00:00+00:00",
+      "sources": [
+        {
+          "kind": "playlist",
+          "url": "https://www.youtube.com/playlist?list=PLsynthetic123"
+        }
+      ]
+    },
+    "web:def456": {
+      "addedAt": "2026-03-01T08:10:00+00:00",
+      "sources": [
+        {
+          "kind": "site",
+          "url": "https://example.invalid/guide/"
+        }
+      ]
+    }
+  }
+}

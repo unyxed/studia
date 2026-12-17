@@ -1,0 +1,135 @@
+{
+  "version": 1,
+  "folders": {},
+  "courses": {
+    "main:Web Basics": {
+      "title": "Web Basics",
+      "topic": "Web"
+    },
+    "main:Databases": {
+      "title": "Databases",
+      "topic": "Data"
+    },
+    "web:site01": {
+      "title": "Site Guide",
+      "topic": "Web"
+    }
+  },
+  "lessons": {},
+  "roadmaps": [
+    {
+      "id": "rm_fullstack",
+      "title": "Full Stack Path",
+      "readilyTag": "full-stack-path",
+      "tasks": [
+        {
+          "id": "rmt-1",
+          "text": "Pick capstone project",
+          "done": false,
+          "doneAt": null
+        },
+        {
+          "id": "rmt-2",
+          "text": "Set weekly review",
+          "done": true,
+          "doneAt": "2026-07-01T09:00:00+00:00"
+        },
+        {
+          "id": "rmt-3",
+          "text": "Share progress log",
+          "done": false,
+          "doneAt": null
+        }
+      ],
+      "links": [
+        {
+          "id": "rml-1",
+          "title": "Path overview",
+          "kind": "link",
+          "url": "https://example.invalid/fullstack",
+          "createdAt": "2026-07-01T08:00:00+00:00"
+        },
+        {
+          "id": "rml-2",
+          "title": "Command cheatsheet",
+          "kind": "snippet",
+          "text": "git status\ngit log --oneline",
+          "createdAt": "2026-07-01T08:05:00+00:00"
+        }
+      ],
+      "stages": [
+        {
+          "id": "stg_found",
+          "title": "Foundations",
+          "courseIds": [
+            "main:Web Basics",
+            "web:site01"
+          ],
+          "tasks": [
+            {
+              "id": "stt-1",
+              "text": "Finish HTML module",
+              "done": true,
+              "doneAt": "2026-07-02T10:00:00+00:00"
+            }
+          ]
+        },
+        {
+          "id": "stg_back",
+          "title": "Backend",
+          "courseIds": [
+            "main:Databases",
+            "main:Web Basics"
+          ],
+          "tasks": [
+            {
+              "id": "stt-2",
+              "text": "Build CRUD API",
+              "done": false,
+              "doneAt": null
+            },
+            {
+              "id": "stt-3",
+              "text": "Write migration plan",
+              "done": false,
+              "doneAt": null
+            }
+          ]
+        },
+        {
+          "id": "stg_cap",
+          "title": "Capstone",
+          "courseIds": [
+            "main:Missing Capstone"
+          ],
+          "tasks": [
+            {
+              "id": "stt-4",
+              "text": "Deploy synthetic demo",
+              "done": false,
+              "doneAt": null
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "rm_empty",
+      "title": "Empty Roadmap",
+      "tasks": [],
+      "links": [],
+      "stages": []
+    }
+  ],
+  "web": {
+    "web:site01": {
+      "addedAt": "2026-07-01T07:00:00+00:00",
+      "sources": [
+        {
+          "kind": "site",
+          "url": "https://example.invalid/guide/"
+        }
+      ]
+    }
+  }
+}

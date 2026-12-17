@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "roots": [
+    {
+      "id": "main",
+      "path": "~/Learning/courses"
+    }
+  ]
+}

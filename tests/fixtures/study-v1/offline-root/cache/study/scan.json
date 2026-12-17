@@ -1,0 +1,62 @@
+{
+  "version": 1,
+  "roots": {
+    "main": {
+      "courses": [
+        {
+          "id": "main:Offline Course",
+          "rootId": "main",
+          "relpath": "Offline Course",
+          "folderId": "main:Offline Course",
+          "title": "Offline Course",
+          "topic": "",
+          "lessons": [
+            {
+              "id": "main:Offline Course/01 - Intro.mp4",
+              "relpath": "Offline Course/01 - Intro.mp4",
+              "name": "01 - Intro.mp4",
+              "group": "",
+              "size": 1048576,
+              "mtimeNs": 1775000000000000000,
+              "title": "Intro",
+              "number": 1
+            },
+            {
+              "id": "main:Offline Course/02 - Next.mp4",
+              "relpath": "Offline Course/02 - Next.mp4",
+              "name": "02 - Next.mp4",
+              "group": "",
+              "size": 2097152,
+              "mtimeNs": 1775003600000000000,
+              "title": "Next",
+              "number": 2
+            }
+          ],
+          "docs": [],
+          "images": [],
+          "autoCover": ""
+        }
+      ],
+      "images": [],
+      "folders": {
+        "main:Offline Course": "course"
+      },
+      "path": "/mnt/study-fixture-offline/courses",
+      "scannedAt": "2026-04-01T08:00:00+00:00"
+    }
+  },
+  "files": {
+    "main:Offline Course/01 - Intro.mp4": {
+      "size": 1048576,
+      "mtimeNs": 1775000000000000000,
+      "duration": 300.0,
+      "error": ""
+    },
+    "main:Offline Course/02 - Next.mp4": {
+      "size": 2097152,
+      "mtimeNs": 1775003600000000000,
+      "duration": 420.0,
+      "error": ""
+    }
+  }
+}

@@ -1,0 +1,34 @@
+{
+  "version": 1,
+  "folders": {},
+  "courses": {
+    "web:prot999": {
+      "title": "Protected Course",
+      "topic": "Security"
+    }
+  },
+  "lessons": {},
+  "roadmaps": [],
+  "web": {
+    "web:prot999": {
+      "addedAt": "2026-05-01T08:00:00+00:00",
+      "sources": [
+        {
+          "kind": "playlist",
+          "url": "https://www.youtube.com/playlist?list=PLsyntheticprotected",
+          "password": "synthetic-secret-password-123"
+        },
+        {
+          "kind": "video",
+          "url": "https://vimeo.com/000000001",
+          "password": "synthetic-secret-video-456"
+        },
+        {
+          "kind": "site",
+          "url": "https://fixture-user:fixture-pass@example.invalid/private-toc/",
+          "password": "synthetic-secret-site-789"
+        }
+      ]
+    }
+  }
+}

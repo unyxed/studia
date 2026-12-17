@@ -1,0 +1,168 @@
+{
+  "version": 1,
+  "roots": {
+    "main": {
+      "courses": [
+        {
+          "id": "main:Web Basics",
+          "rootId": "main",
+          "relpath": "Web Basics",
+          "folderId": "main:Web Basics",
+          "title": "Web Basics",
+          "topic": "",
+          "lessons": [
+            {
+              "id": "main:Web Basics/01 - HTML.mp4",
+              "relpath": "Web Basics/01 - HTML.mp4",
+              "name": "01 - HTML.mp4",
+              "group": "",
+              "size": 1000,
+              "mtimeNs": 1782000000000000000,
+              "title": "HTML",
+              "number": 1
+            },
+            {
+              "id": "main:Web Basics/02 - CSS.mp4",
+              "relpath": "Web Basics/02 - CSS.mp4",
+              "name": "02 - CSS.mp4",
+              "group": "",
+              "size": 1200,
+              "mtimeNs": 1782003600000000000,
+              "title": "CSS",
+              "number": 2
+            }
+          ],
+          "docs": [],
+          "images": [],
+          "autoCover": ""
+        },
+        {
+          "id": "main:Databases",
+          "rootId": "main",
+          "relpath": "Databases",
+          "folderId": "main:Databases",
+          "title": "Databases",
+          "topic": "",
+          "lessons": [
+            {
+              "id": "main:Databases/01 - SQL.mp4",
+              "relpath": "Databases/01 - SQL.mp4",
+              "name": "01 - SQL.mp4",
+              "group": "",
+              "size": 2000,
+              "mtimeNs": 1782086400000000000,
+              "title": "SQL",
+              "number": 1
+            },
+            {
+              "id": "main:Databases/02 - Indexes.mp4",
+              "relpath": "Databases/02 - Indexes.mp4",
+              "name": "02 - Indexes.mp4",
+              "group": "",
+              "size": 2200,
+              "mtimeNs": 1782090000000000000,
+              "title": "Indexes",
+              "number": 2
+            }
+          ],
+          "docs": [],
+          "images": [],
+          "autoCover": ""
+        }
+      ],
+      "images": [],
+      "folders": {
+        "main:Web Basics": "course",
+        "main:Databases": "course"
+      },
+      "path": "~/Learning/courses",
+      "scannedAt": "2026-07-01T07:30:00+00:00"
+    },
+    "web": {
+      "courses": [
+        {
+          "id": "web:site01",
+          "rootId": "web",
+          "relpath": "",
+          "folderId": "",
+          "title": "Site Guide",
+          "topic": "",
+          "lessons": [
+            {
+              "id": "web:site01/web:basics",
+              "title": "Basics",
+              "name": "Basics",
+              "number": null,
+              "group": "Chapter 1",
+              "relpath": "",
+              "url": "https://example.invalid/guide/basics",
+              "site": "web",
+              "videoId": "basics",
+              "available": true,
+              "source": "site",
+              "duration": 0.0
+            },
+            {
+              "id": "web:site01/web:forms",
+              "title": "Forms",
+              "name": "Forms",
+              "number": null,
+              "group": "Chapter 1",
+              "relpath": "",
+              "url": "https://example.invalid/guide/forms",
+              "site": "web",
+              "videoId": "forms",
+              "available": true,
+              "source": "site",
+              "duration": 0.0
+            }
+          ],
+          "docs": [],
+          "images": [],
+          "autoCover": "",
+          "coverPath": "",
+          "sourceUrl": "https://example.invalid/guide/",
+          "sourceKind": "site"
+        }
+      ],
+      "images": [],
+      "folders": {},
+      "sources": {
+        "web:site01": {
+          "fetchedAt": "2026-07-01T07:30:00+00:00",
+          "error": "",
+          "title": "Site Guide",
+          "thumbnail": ""
+        }
+      },
+      "fetchedAt": "2026-07-01T07:30:00+00:00",
+      "error": ""
+    }
+  },
+  "files": {
+    "main:Web Basics/01 - HTML.mp4": {
+      "size": 1000,
+      "mtimeNs": 1782000000000000000,
+      "duration": 300.0,
+      "error": ""
+    },
+    "main:Web Basics/02 - CSS.mp4": {
+      "size": 1200,
+      "mtimeNs": 1782003600000000000,
+      "duration": 420.0,
+      "error": ""
+    },
+    "main:Databases/01 - SQL.mp4": {
+      "size": 2000,
+      "mtimeNs": 1782086400000000000,
+      "duration": 500.0,
+      "error": ""
+    },
+    "main:Databases/02 - Indexes.mp4": {
+      "size": 2200,
+      "mtimeNs": 1782090000000000000,
+      "duration": 600.0,
+      "error": ""
+    }
+  }
+}

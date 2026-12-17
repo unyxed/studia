@@ -1,0 +1,28 @@
+{
+  "version": 1,
+  "lessons": {
+    "main:Offline Course/01 - Intro.mp4": {
+      "pos": 100.0,
+      "duration": 300.0,
+      "seq": 3,
+      "updatedAt": "2026-04-02T09:00:00+00:00",
+      "seen": false,
+      "seenAt": null
+    },
+    "main:Offline Course/02 - Next.mp4": {
+      "pos": 420.0,
+      "duration": 420.0,
+      "seq": 5,
+      "updatedAt": "2026-04-03T09:00:00+00:00",
+      "seen": true,
+      "seenAt": "2026-04-03T09:00:00+00:00"
+    }
+  },
+  "last": {
+    "lessonId": "main:Offline Course/02 - Next.mp4",
+    "at": "2026-04-03T09:05:00+00:00"
+  },
+  "days": {},
+  "window": {},
+  "downloads": {}
+}

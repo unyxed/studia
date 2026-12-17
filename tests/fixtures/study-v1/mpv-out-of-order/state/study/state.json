@@ -1,0 +1,44 @@
+{
+  "version": 1,
+  "lessons": {
+    "main:Video Course/01 - First.mp4": {
+      "pos": 150.0,
+      "duration": 600.0,
+      "seq": 9,
+      "updatedAt": "2026-06-01T09:00:00+00:00",
+      "seen": false,
+      "seenAt": null
+    },
+    "main:Video Course/02 - Second.mp4": {
+      "pos": 590.0,
+      "duration": 600.0,
+      "seq": 3,
+      "updatedAt": "2026-06-02T09:00:00+00:00",
+      "seen": true,
+      "seenAt": "2026-06-02T09:00:00+00:00"
+    },
+    "web:mpv001/vimeo:123456789": {
+      "pos": 200.0,
+      "duration": 200.0,
+      "seq": 12,
+      "updatedAt": "2026-06-02T10:00:00+00:00",
+      "seen": true,
+      "seenAt": "2026-06-02T10:00:00+00:00"
+    }
+  },
+  "last": {
+    "lessonId": "web:mpv001/vimeo:123456789",
+    "at": "2026-06-02T10:05:00+00:00"
+  },
+  "days": {
+    "2026-06-01": {
+      "main:Video Course": 300
+    },
+    "2026-06-02": {
+      "main:Video Course": 420,
+      "web:mpv001": 200
+    }
+  },
+  "window": {},
+  "downloads": {}
+}

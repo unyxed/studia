@@ -1,0 +1,95 @@
+{
+  "version": 1,
+  "habits": [
+    {
+      "id": "h-ok",
+      "name": "Valid habit",
+      "createdDate": "2026-01-01"
+    },
+    {
+      "id": "h-bad-date",
+      "name": "Bad date",
+      "createdDate": "2026-13-40"
+    },
+    {
+      "id": "h-bad-both",
+      "name": "Bad both",
+      "createdDate": "nope",
+      "createdAt": "not-ms"
+    }
+  ],
+  "habitLogs": {
+    "2026-01-01": [
+      "h-ok"
+    ],
+    "2026-02-30": [
+      "h-ok"
+    ],
+    "nope": [
+      "h-ok"
+    ],
+    "2026-01-02": "not-array"
+  },
+  "tasks": [
+    {
+      "id": "t-ok",
+      "text": "Valid task",
+      "tag": "ok",
+      "done": false,
+      "createdAt": 1767268800000
+    },
+    {
+      "id": "t-neg-ms",
+      "text": "Negative ms",
+      "tag": "",
+      "done": false,
+      "createdAt": -1
+    },
+    {
+      "id": "t-str-ms",
+      "text": "String ms",
+      "tag": "",
+      "done": false,
+      "createdAt": "2026-01-01"
+    }
+  ],
+  "sessions": [
+    {
+      "id": "s-ok",
+      "label": "Focus",
+      "seconds": 600,
+      "endedAt": 1767268800000,
+      "date": "2026-01-01"
+    },
+    {
+      "id": "s-bad-date",
+      "label": "Focus",
+      "seconds": 600,
+      "endedAt": 1767268800000,
+      "date": "2026-01-32"
+    },
+    {
+      "id": "s-bad-ended",
+      "label": "Focus",
+      "seconds": 600,
+      "endedAt": -5,
+      "date": "2026-01-01"
+    },
+    {
+      "id": "s-zero",
+      "label": "Focus",
+      "seconds": 0,
+      "endedAt": 1767268800000,
+      "date": "2026-01-01"
+    }
+  ],
+  "areas": [
+    "Focus",
+    ""
+  ],
+  "prefs": {
+    "focusMinutes": 0,
+    "breakMinutes": 5,
+    "lastLabel": ""
+  }
+}

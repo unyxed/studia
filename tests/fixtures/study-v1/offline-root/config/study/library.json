@@ -1,0 +1,47 @@
+{
+  "version": 1,
+  "folders": {},
+  "courses": {
+    "main:Offline Course": {
+      "title": "Offline Course (custom)",
+      "topic": "Field Study",
+      "readilyTag": "offline-course",
+      "tasks": [],
+      "links": []
+    }
+  },
+  "lessons": {
+    "main:Offline Course/01 - Intro.mp4": {
+      "title": "Intro (custom title)",
+      "hidden": false,
+      "bookmarks": [
+        {
+          "id": "bm_offline_1",
+          "at": 42.25,
+          "text": "Cached marker",
+          "createdAt": "2026-04-01T09:00:00+00:00"
+        }
+      ]
+    }
+  },
+  "roadmaps": [
+    {
+      "id": "rm_offline",
+      "title": "Offline Plan",
+      "tasks": [],
+      "links": [],
+      "stages": [
+        {
+          "id": "stg_offline",
+          "title": "Cached Stage",
+          "courseIds": [
+            "main:Offline Course",
+            "main:Missing Course"
+          ],
+          "tasks": []
+        }
+      ]
+    }
+  ],
+  "web": {}
+}

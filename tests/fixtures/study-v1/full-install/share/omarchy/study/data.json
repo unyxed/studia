@@ -1,0 +1,93 @@
+{
+  "version": 1,
+  "habits": [
+    {
+      "id": "h_read",
+      "name": "Read 20 minutes",
+      "createdDate": "2026-01-01",
+      "futureField": "ignored"
+    },
+    {
+      "id": "h_stretch",
+      "name": "Morning stretch",
+      "createdDate": "2026-01-02"
+    }
+  ],
+  "habitLogs": {
+    "2026-01-01": [
+      "h_read"
+    ],
+    "2026-01-02": [
+      "h_read",
+      "h_stretch"
+    ],
+    "2026-01-03": [
+      "h_read"
+    ]
+  },
+  "tasks": [
+    {
+      "id": "t_0001",
+      "text": "Read chapter #study",
+      "tag": "study",
+      "done": false,
+      "createdAt": 1767268800000
+    },
+    {
+      "id": "t_0002",
+      "text": "Stretch #health",
+      "tag": "health",
+      "done": true,
+      "createdAt": 1767355200000
+    },
+    {
+      "id": "t_0003",
+      "text": "Manual task",
+      "tag": "",
+      "done": false,
+      "createdAt": 1767441600000
+    }
+  ],
+  "sessions": [
+    {
+      "id": "s_0001",
+      "label": "Focus",
+      "seconds": 1500,
+      "endedAt": 1767348000000,
+      "date": "2026-01-02"
+    },
+    {
+      "id": "s_0002",
+      "label": "Coding",
+      "seconds": 3600,
+      "endedAt": 1767351600000,
+      "date": "2026-01-02"
+    },
+    {
+      "id": "mpv:2026-03-04:main:Algorithms",
+      "label": "Algorithms Review",
+      "seconds": 600,
+      "endedAt": 1772625600000,
+      "date": "2026-03-04"
+    },
+    {
+      "id": "mpv:2026-03-05:web:abc123",
+      "label": "Web Systems",
+      "seconds": 900,
+      "endedAt": 1772712000000,
+      "date": "2026-03-05"
+    }
+  ],
+  "areas": [
+    "Focus",
+    "Coding",
+    "Study",
+    "Reading"
+  ],
+  "prefs": {
+    "focusMinutes": 25,
+    "breakMinutes": 5,
+    "lastLabel": "Coding"
+  },
+  "futureStoreField": "ignored"
+}

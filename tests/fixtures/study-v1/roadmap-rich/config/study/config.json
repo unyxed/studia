@@ -1,0 +1,31 @@
+{
+  "version": 1,
+  "roots": [
+    {
+      "id": "main",
+      "path": "~/Learning/courses"
+    }
+  ],
+  "player": {
+    "command": "mpv",
+    "args": []
+  },
+  "seenThreshold": 0.9,
+  "resumeRewind": 5,
+  "reportSeconds": 30,
+  "streakMinutes": 10,
+  "readily": {
+    "enabled": false,
+    "section": "Cursos"
+  },
+  "web": {
+    "quality": "1080p",
+    "downloadFolder": "~/Learning/courses",
+    "refreshHours": 24,
+    "subtitleLanguages": [
+      "en"
+    ],
+    "autoSubtitles": true,
+    "audioLanguage": ""
+  }
+}

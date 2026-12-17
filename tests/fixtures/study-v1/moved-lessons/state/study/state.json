@@ -1,0 +1,28 @@
+{
+  "version": 1,
+  "lessons": {
+    "main:Course/Moved/01 - Intro.mp4": {
+      "pos": 30.0,
+      "duration": 300.0,
+      "seq": 4,
+      "updatedAt": "2026-04-10T11:00:00+00:00",
+      "seen": false,
+      "seenAt": null
+    },
+    "main:Course/Old/99 - Gone.mp4": {
+      "pos": 42.0,
+      "duration": 600.0,
+      "seq": 2,
+      "updatedAt": "2026-04-09T11:00:00+00:00",
+      "seen": false,
+      "seenAt": null
+    }
+  },
+  "last": {
+    "lessonId": "main:Course/Moved/01 - Intro.mp4",
+    "at": "2026-04-10T11:05:00+00:00"
+  },
+  "days": {},
+  "window": {},
+  "downloads": {}
+}

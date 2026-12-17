@@ -1,0 +1,20 @@
+{
+  "version": 1,
+  "lessons": {
+    "web:prot999/youtube:pvid0001": {
+      "pos": 240.0,
+      "duration": 240.0,
+      "seq": 2,
+      "updatedAt": "2026-05-02T09:00:00+00:00",
+      "seen": true,
+      "seenAt": "2026-05-02T09:00:00+00:00"
+    }
+  },
+  "last": {
+    "lessonId": "web:prot999/youtube:pvid0001",
+    "at": "2026-05-02T09:05:00+00:00"
+  },
+  "days": {},
+  "window": {},
+  "downloads": {}
+}
