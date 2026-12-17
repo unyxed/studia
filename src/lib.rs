@@ -7,7 +7,9 @@
 pub mod domain;
 pub mod error;
 pub mod ids;
+pub mod importer;
 pub mod paths;
+pub mod redact;
 pub mod storage;
 pub mod time;
 
@@ -21,7 +23,7 @@ pub const APP_NAME: &str = "Studia";
 /// Current durable schema version. Must match the highest migration in
 /// [`storage::MIGRATIONS`]; a database reporting a higher `user_version`
 /// is refused rather than silently downgraded.
-pub const SCHEMA_VERSION: u32 = 1;
+pub const SCHEMA_VERSION: u32 = 2;
 
 #[cfg(test)]
 mod tests {
@@ -30,7 +32,7 @@ mod tests {
     #[test]
     fn application_identity_is_stable() {
         assert_eq!(APP_NAME, "Studia");
-        assert_eq!(SCHEMA_VERSION, 1);
+        assert_eq!(SCHEMA_VERSION, 2);
     }
 
     #[test]

@@ -46,11 +46,18 @@ pub struct Migration {
 
 /// All shipped migrations, in ascending version order. Never edit a
 /// migration after release; add a new `NNNN_name.sql` instead.
-pub const MIGRATIONS: &[Migration] = &[Migration {
-    version: 1,
-    name: "initial_schema",
-    sql: include_str!("../../migrations/0001_initial_schema.sql"),
-}];
+pub const MIGRATIONS: &[Migration] = &[
+    Migration {
+        version: 1,
+        name: "initial_schema",
+        sql: include_str!("../../migrations/0001_initial_schema.sql"),
+    },
+    Migration {
+        version: 2,
+        name: "import_support_and_timestamp_guards",
+        sql: include_str!("../../migrations/0002_import_support_and_timestamp_guards.sql"),
+    },
+];
 
 /// Result of a [`run_migrations`] call.
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -456,15 +463,15 @@ mod tests {
         let mut conn = memory_conn();
         let outcome = run_migrations(&mut conn, MIGRATIONS, None).unwrap();
         assert_eq!(outcome.from_version, 0);
-        assert_eq!(outcome.to_version, 1);
+        assert_eq!(outcome.to_version, 2);
         assert_eq!(outcome.backup_path, None);
-        assert_eq!(schema_version(&conn).unwrap(), 1);
+        assert_eq!(schema_version(&conn).unwrap(), 2);
 
         // Re-running on an up-to-date database is a no-op (no duplicate
         // table errors, version unchanged).
         let again = run_migrations(&mut conn, MIGRATIONS, None).unwrap();
-        assert_eq!(again.from_version, 1);
-        assert_eq!(again.to_version, 1);
+        assert_eq!(again.from_version, 2);
+        assert_eq!(again.to_version, 2);
         assert_eq!(again.backup_path, None);
 
         let tables = table_names(&conn).unwrap();
@@ -547,7 +554,7 @@ mod tests {
         configure_connection(&conn).unwrap();
         let outcome = run_migrations(&mut conn, MIGRATIONS, Some(dir.path())).unwrap();
         assert_eq!(outcome.from_version, 0);
-        assert_eq!(outcome.to_version, 1);
+        assert_eq!(outcome.to_version, 2);
         let backup = outcome.backup_path.expect("backup before upgrade");
         assert!(backup.exists());
 
@@ -559,7 +566,7 @@ mod tests {
             .query_row("SELECT value FROM legacy_marker", [], |row| row.get(0))
             .unwrap();
         assert_eq!(value, "keep-me");
-        assert_eq!(schema_version(&conn).unwrap(), 1);
+        assert_eq!(schema_version(&conn).unwrap(), 2);
         let tables = table_names(&conn).unwrap();
         assert!(tables.iter().any(|t| t == "legacy_marker"));
         assert!(tables.iter().any(|t| t == "habits"));
@@ -578,7 +585,7 @@ mod tests {
     fn in_memory_worker_health_and_commands() {
         let storage = Storage::open_in_memory().unwrap();
         let health = storage.health().unwrap();
-        assert_eq!(health.schema_version, 1);
+        assert_eq!(health.schema_version, 2);
         assert!(health.foreign_keys_enabled);
         assert_eq!(health.busy_timeout_ms, BUSY_TIMEOUT_MS);
         assert!(health.integrity_ok);

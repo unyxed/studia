@@ -12,12 +12,15 @@
 //! (habits, typed sessions, roadmap DAG). Per-feature CRUD lands with the
 //! feature phases that own it, per `docs/plans/02-core-and-import.md`.
 
+use std::str::FromStr as _;
+
 use rusqlite::{Connection, OptionalExtension, params};
 
-use crate::domain::{RoadmapNodeKind, SessionSource, would_create_cycle};
+use crate::domain::{OwnerKind, RoadmapNodeKind, SessionSource, would_create_cycle};
 use crate::error::StudyError;
 use crate::ids::{
-    CourseId, FocusAreaId, FocusSessionId, HabitId, RoadmapEdgeId, RoadmapId, RoadmapNodeId,
+    CourseId, FocusAreaId, FocusSessionId, HabitId, LinkId, RoadmapEdgeId, RoadmapId,
+    RoadmapNodeId, TaskId,
 };
 use crate::time::{InstantUtc, LocalDate};
 
@@ -496,20 +499,496 @@ pub fn list_roadmap_edges(
 ///
 /// [`StudyError::NotFound`] when the node is not in this roadmap.
 pub fn delete_roadmap_node(
-    conn: &Connection,
+    conn: &mut Connection,
     roadmap_id: &RoadmapId,
     node_id: &RoadmapNodeId,
 ) -> Result<(), StudyError> {
-    match node_roadmap(conn, node_id)? {
+    // One transaction: the ownership check and every DELETE either all
+    // land or none do.
+    let tx = conn.transaction().map_err(map_db_error)?;
+    match node_roadmap(&tx, node_id)? {
         Some(owner) if owner == *roadmap_id => {}
         _ => return Err(StudyError::not_found("roadmap node", node_id.as_str())),
     }
-    conn.execute(
+    // Stage-owned tasks/links reference the node polymorphically (no FK
+    // can express it), so the repository removes them with the node.
+    tx.execute(
+        "DELETE FROM tasks WHERE owner_kind = 'stage' AND owner_id = ?1",
+        params![node_id],
+    )
+    .map_err(map_db_error)?;
+    tx.execute(
+        "DELETE FROM links WHERE owner_kind = 'stage' AND owner_id = ?1",
+        params![node_id],
+    )
+    .map_err(map_db_error)?;
+    tx.execute(
         "DELETE FROM roadmap_nodes WHERE id = ?1 AND roadmap_id = ?2",
         params![node_id, roadmap_id],
     )
     .map_err(map_db_error)?;
+    tx.commit().map_err(map_db_error)
+}
+
+/// Typed polymorphic owner of a task or link.
+///
+/// `owner_id` columns cannot carry a single foreign key across course,
+/// roadmap, and stage-node tables, so existence is enforced by
+/// [`validate_owner`] inside every task/link write below. `Stage`
+/// references a roadmap node of kind `stage` (legacy stages become stage
+/// nodes during import).
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub enum OwnerRef {
+    /// No owner; stored with a NULL `owner_id`.
+    Global,
+    /// A course.
+    Course(CourseId),
+    /// A roadmap.
+    Roadmap(RoadmapId),
+    /// A roadmap stage node.
+    Stage(RoadmapNodeId),
+}
+
+impl OwnerRef {
+    /// Stored `owner_kind` text.
+    #[must_use]
+    pub const fn kind(&self) -> OwnerKind {
+        match self {
+            Self::Global => OwnerKind::Global,
+            Self::Course(_) => OwnerKind::Course,
+            Self::Roadmap(_) => OwnerKind::Roadmap,
+            Self::Stage(_) => OwnerKind::Stage,
+        }
+    }
+
+    /// Stored `owner_id` text, when owned.
+    #[must_use]
+    pub fn id_str(&self) -> Option<&str> {
+        match self {
+            Self::Global => None,
+            Self::Course(id) => Some(id.as_str()),
+            Self::Roadmap(id) => Some(id.as_str()),
+            Self::Stage(id) => Some(id.as_str()),
+        }
+    }
+
+    /// Rebuild from stored columns (used when reading rows back).
+    fn from_columns(kind: &str, owner_id: Option<&str>) -> Result<Self, StudyError> {
+        let parsed = OwnerKind::from_str(kind)?;
+        Ok(match (parsed, owner_id) {
+            (OwnerKind::Global, None) => Self::Global,
+            (OwnerKind::Course, Some(id)) => Self::Course(CourseId::parse(id)?),
+            (OwnerKind::Roadmap, Some(id)) => Self::Roadmap(RoadmapId::parse(id)?),
+            (OwnerKind::Stage, Some(id)) => Self::Stage(RoadmapNodeId::parse(id)?),
+            _ => {
+                return Err(StudyError::invalid(
+                    "owner",
+                    "owner_kind/owner_id combination violates the schema rule",
+                ));
+            }
+        })
+    }
+}
+
+/// Verify that a polymorphic owner exists (and, for stages, really is a
+/// stage node). Global owners always pass.
+///
+/// # Errors
+///
+/// [`StudyError::NotFound`] when the owner record does not exist;
+/// [`StudyError::InvalidInput`] when a stage reference points at a
+/// non-stage node.
+pub fn validate_owner(conn: &Connection, owner: &OwnerRef) -> Result<(), StudyError> {
+    match owner {
+        OwnerRef::Global => Ok(()),
+        OwnerRef::Course(id) => {
+            let found: Option<i64> = conn
+                .query_row("SELECT 1 FROM courses WHERE id = ?1", params![id], |row| {
+                    row.get(0)
+                })
+                .optional()
+                .map_err(map_db_error)?;
+            if found.is_none() {
+                return Err(StudyError::not_found("course", id.as_str()));
+            }
+            Ok(())
+        }
+        OwnerRef::Roadmap(id) => {
+            let found: Option<i64> = conn
+                .query_row("SELECT 1 FROM roadmaps WHERE id = ?1", params![id], |row| {
+                    row.get(0)
+                })
+                .optional()
+                .map_err(map_db_error)?;
+            if found.is_none() {
+                return Err(StudyError::not_found("roadmap", id.as_str()));
+            }
+            Ok(())
+        }
+        OwnerRef::Stage(id) => {
+            let kind: Option<String> = conn
+                .query_row(
+                    "SELECT kind FROM roadmap_nodes WHERE id = ?1",
+                    params![id],
+                    |row| row.get(0),
+                )
+                .optional()
+                .map_err(map_db_error)?;
+            match kind.as_deref() {
+                Some("stage") => Ok(()),
+                Some(_) => Err(StudyError::invalid(
+                    "owner",
+                    format!("roadmap node {} is not a stage", id.as_str()),
+                )),
+                None => Err(StudyError::not_found("roadmap stage", id.as_str())),
+            }
+        }
+    }
+}
+
+/// Data needed to create a task.
+#[derive(Clone, Debug)]
+pub struct NewTask {
+    /// Task identifier.
+    pub id: TaskId,
+    /// Preserved legacy identifier, when imported.
+    pub legacy_id: Option<String>,
+    /// Polymorphic owner (validated against the owner tables).
+    pub owner: OwnerRef,
+    /// Task text.
+    pub text: String,
+    /// Optional tag (inline `#tag` value without the `#`).
+    pub tag: Option<String>,
+    /// Completion flag.
+    pub done: bool,
+    /// Creation instant (UTC). Typed, so stored timestamps always match
+    /// the fixed-width storage format enforced by the schema triggers.
+    pub created_at: InstantUtc,
+    /// Completion instant for completed tasks. Legacy imports may leave
+    /// this unset for tasks completed before timestamps were recorded;
+    /// an open task must not carry one.
+    pub done_at: Option<InstantUtc>,
+    /// Ordering position within the owner group.
+    pub position: i64,
+}
+
+/// Insert a task after repository-level owner validation.
+///
+/// # Errors
+///
+/// [`StudyError::InvalidInput`] for blank text or an inconsistent
+/// `done`/`done_at` pair; [`StudyError::NotFound`] for a missing owner;
+/// [`StudyError::Conflict`] on duplicate id/legacy id.
+pub fn insert_task(conn: &Connection, task: &NewTask) -> Result<(), StudyError> {
+    require_non_blank("text", &task.text)?;
+    if !task.done && task.done_at.is_some() {
+        return Err(StudyError::invalid(
+            "done_at",
+            "an open task must not have a completion timestamp",
+        ));
+    }
+    validate_owner(conn, &task.owner)?;
+    conn.execute(
+        "INSERT INTO tasks \
+         (id, legacy_id, owner_kind, owner_id, text, tag, done, created_at, done_at, position) \
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10)",
+        params![
+            task.id,
+            task.legacy_id,
+            task.owner.kind().as_str(),
+            task.owner.id_str(),
+            task.text,
+            task.tag,
+            i64::from(task.done),
+            task.created_at,
+            task.done_at,
+            task.position
+        ],
+    )
+    .map_err(map_db_error)?;
     Ok(())
+}
+
+/// A stored task.
+#[derive(Clone, Debug, PartialEq)]
+pub struct TaskRecord {
+    /// Task identifier.
+    pub id: TaskId,
+    /// Preserved legacy identifier, when imported.
+    pub legacy_id: Option<String>,
+    /// Polymorphic owner.
+    pub owner: OwnerRef,
+    /// Task text.
+    pub text: String,
+    /// Optional tag.
+    pub tag: Option<String>,
+    /// Completion flag.
+    pub done: bool,
+    /// Creation instant.
+    pub created_at: InstantUtc,
+    /// Completion instant, when recorded.
+    pub done_at: Option<InstantUtc>,
+    /// Ordering position.
+    pub position: i64,
+}
+
+/// Tasks owned by `owner`, in position order.
+///
+/// # Errors
+///
+/// [`StudyError::NotFound`] for a missing non-global owner;
+/// [`StudyError::Database`] on query failure.
+pub fn list_tasks_by_owner(
+    conn: &Connection,
+    owner: &OwnerRef,
+) -> Result<Vec<TaskRecord>, StudyError> {
+    validate_owner(conn, owner)?;
+    let mut stmt = conn.prepare(
+        "SELECT id, legacy_id, owner_kind, owner_id, text, tag, done, created_at, done_at, position \
+         FROM tasks WHERE owner_kind = ?1 AND owner_id IS ?2 ORDER BY position, id",
+    )?;
+    let rows = stmt
+        .query_map(params![owner.kind().as_str(), owner.id_str()], |row| {
+            let kind: String = row.get(2)?;
+            let owner_id: Option<String> = row.get(3)?;
+            Ok(TaskRecord {
+                id: row.get(0)?,
+                legacy_id: row.get(1)?,
+                owner: OwnerRef::from_columns(&kind, owner_id.as_deref()).map_err(|e| {
+                    rusqlite::Error::FromSqlConversionFailure(
+                        2,
+                        rusqlite::types::Type::Text,
+                        Box::new(e),
+                    )
+                })?,
+                text: row.get(4)?,
+                tag: row.get(5)?,
+                done: row.get::<_, i64>(6)? != 0,
+                created_at: row.get(7)?,
+                done_at: row.get(8)?,
+                position: row.get(9)?,
+            })
+        })?
+        .collect::<Result<Vec<_>, _>>()
+        .map_err(map_db_error)?;
+    Ok(rows)
+}
+
+/// Data needed to create a link.
+#[derive(Clone, Debug)]
+pub struct NewLink {
+    /// Link identifier.
+    pub id: LinkId,
+    /// Preserved legacy identifier, when imported.
+    pub legacy_id: Option<String>,
+    /// Polymorphic owner (validated against the owner tables).
+    pub owner: OwnerRef,
+    /// Link kind (`link`, `snippet`, ...). Stored verbatim.
+    pub kind: String,
+    /// Display title.
+    pub title: String,
+    /// URL or snippet text. Callers must strip URL credentials before
+    /// storing (see `redact::strip_url_credentials`).
+    pub url_or_text: String,
+    /// Creation instant (UTC).
+    pub created_at: InstantUtc,
+    /// Ordering position within the owner group.
+    pub position: i64,
+    /// Optional small structured metadata (e.g. snippet truncation flag).
+    pub metadata: Option<String>,
+}
+
+/// Insert a link after repository-level owner validation.
+///
+/// # Errors
+///
+/// [`StudyError::InvalidInput`] for a blank kind;
+/// [`StudyError::NotFound`] for a missing owner;
+/// [`StudyError::Conflict`] on duplicate id/legacy id.
+pub fn insert_link(conn: &Connection, link: &NewLink) -> Result<(), StudyError> {
+    require_non_blank("kind", &link.kind)?;
+    validate_owner(conn, &link.owner)?;
+    conn.execute(
+        "INSERT INTO links \
+         (id, legacy_id, owner_kind, owner_id, kind, title, url_or_text, created_at, position, metadata) \
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10)",
+        params![
+            link.id,
+            link.legacy_id,
+            link.owner.kind().as_str(),
+            link.owner.id_str(),
+            link.kind,
+            link.title,
+            link.url_or_text,
+            link.created_at,
+            link.position,
+            link.metadata
+        ],
+    )
+    .map_err(map_db_error)?;
+    Ok(())
+}
+
+/// A stored link.
+#[derive(Clone, Debug, PartialEq)]
+pub struct LinkRecord {
+    /// Link identifier.
+    pub id: LinkId,
+    /// Preserved legacy identifier, when imported.
+    pub legacy_id: Option<String>,
+    /// Polymorphic owner.
+    pub owner: OwnerRef,
+    /// Link kind.
+    pub kind: String,
+    /// Display title.
+    pub title: String,
+    /// URL or snippet text.
+    pub url_or_text: String,
+    /// Creation instant.
+    pub created_at: InstantUtc,
+    /// Ordering position.
+    pub position: i64,
+    /// Optional structured metadata.
+    pub metadata: Option<String>,
+}
+
+/// Links owned by `owner`, in position order.
+///
+/// # Errors
+///
+/// [`StudyError::NotFound`] for a missing non-global owner;
+/// [`StudyError::Database`] on query failure.
+pub fn list_links_by_owner(
+    conn: &Connection,
+    owner: &OwnerRef,
+) -> Result<Vec<LinkRecord>, StudyError> {
+    validate_owner(conn, owner)?;
+    let mut stmt = conn.prepare(
+        "SELECT id, legacy_id, owner_kind, owner_id, kind, title, url_or_text, created_at, position, metadata \
+         FROM links WHERE owner_kind = ?1 AND owner_id IS ?2 ORDER BY position, id",
+    )?;
+    let rows = stmt
+        .query_map(params![owner.kind().as_str(), owner.id_str()], |row| {
+            let kind: String = row.get(2)?;
+            let owner_id: Option<String> = row.get(3)?;
+            Ok(LinkRecord {
+                id: row.get(0)?,
+                legacy_id: row.get(1)?,
+                owner: OwnerRef::from_columns(&kind, owner_id.as_deref()).map_err(|e| {
+                    rusqlite::Error::FromSqlConversionFailure(
+                        3,
+                        rusqlite::types::Type::Text,
+                        Box::new(e),
+                    )
+                })?,
+                kind: row.get(4)?,
+                title: row.get(5)?,
+                url_or_text: row.get(6)?,
+                created_at: row.get(7)?,
+                position: row.get(8)?,
+                metadata: row.get(9)?,
+            })
+        })?
+        .collect::<Result<Vec<_>, _>>()
+        .map_err(map_db_error)?;
+    Ok(rows)
+}
+
+/// Delete a course together with its course-owned tasks/links.
+///
+/// Lessons, progress, bookmarks, downloads, last playback, and watch
+/// days are removed by the schema's `ON DELETE CASCADE`; roadmap nodes
+/// keep existing with a NULL course reference; stage/roadmap/global
+/// tasks are untouched.
+///
+/// # Errors
+///
+/// [`StudyError::NotFound`] when the course does not exist.
+pub fn delete_course(conn: &mut Connection, course_id: &CourseId) -> Result<(), StudyError> {
+    // One transaction: existence check, polymorphic cleanup, and the
+    // course delete (with schema cascades) land together or not at all.
+    let tx = conn.transaction().map_err(map_db_error)?;
+    let found: Option<i64> = tx
+        .query_row(
+            "SELECT 1 FROM courses WHERE id = ?1",
+            params![course_id],
+            |row| row.get(0),
+        )
+        .optional()
+        .map_err(map_db_error)?;
+    if found.is_none() {
+        return Err(StudyError::not_found("course", course_id.as_str()));
+    }
+    tx.execute(
+        "DELETE FROM tasks WHERE owner_kind = 'course' AND owner_id = ?1",
+        params![course_id],
+    )
+    .map_err(map_db_error)?;
+    tx.execute(
+        "DELETE FROM links WHERE owner_kind = 'course' AND owner_id = ?1",
+        params![course_id],
+    )
+    .map_err(map_db_error)?;
+    tx.execute("DELETE FROM courses WHERE id = ?1", params![course_id])
+        .map_err(map_db_error)?;
+    tx.commit().map_err(map_db_error)
+}
+
+/// Delete a roadmap together with its roadmap- and stage-owned
+/// tasks/links. Nodes and edges are removed by cascade; referenced
+/// courses and their history are never touched.
+///
+/// # Errors
+///
+/// [`StudyError::NotFound`] when the roadmap does not exist.
+pub fn delete_roadmap(conn: &mut Connection, roadmap_id: &RoadmapId) -> Result<(), StudyError> {
+    // One transaction: existence check, stage collection, polymorphic
+    // cleanup, and the roadmap delete (with node/edge cascades) land
+    // together or not at all.
+    let tx = conn.transaction().map_err(map_db_error)?;
+    let found: Option<i64> = tx
+        .query_row(
+            "SELECT 1 FROM roadmaps WHERE id = ?1",
+            params![roadmap_id],
+            |row| row.get(0),
+        )
+        .optional()
+        .map_err(map_db_error)?;
+    if found.is_none() {
+        return Err(StudyError::not_found("roadmap", roadmap_id.as_str()));
+    }
+    let stage_ids: Vec<RoadmapNodeId> = {
+        let mut stmt =
+            tx.prepare("SELECT id FROM roadmap_nodes WHERE roadmap_id = ?1 AND kind = 'stage'")?;
+        stmt.query_map(params![roadmap_id], |row| row.get(0))?
+            .collect::<Result<Vec<_>, _>>()
+            .map_err(map_db_error)?
+    };
+    tx.execute(
+        "DELETE FROM tasks WHERE owner_kind = 'roadmap' AND owner_id = ?1",
+        params![roadmap_id],
+    )
+    .map_err(map_db_error)?;
+    tx.execute(
+        "DELETE FROM links WHERE owner_kind = 'roadmap' AND owner_id = ?1",
+        params![roadmap_id],
+    )
+    .map_err(map_db_error)?;
+    for stage_id in &stage_ids {
+        tx.execute(
+            "DELETE FROM tasks WHERE owner_kind = 'stage' AND owner_id = ?1",
+            params![stage_id],
+        )
+        .map_err(map_db_error)?;
+        tx.execute(
+            "DELETE FROM links WHERE owner_kind = 'stage' AND owner_id = ?1",
+            params![stage_id],
+        )
+        .map_err(map_db_error)?;
+    }
+    tx.execute("DELETE FROM roadmaps WHERE id = ?1", params![roadmap_id])
+        .map_err(map_db_error)?;
+    tx.commit().map_err(map_db_error)
 }
 
 #[cfg(test)]
@@ -755,12 +1234,12 @@ mod tests {
         course_node.referenced_course_id = Some(CourseId::parse("course1").unwrap());
         // Re-insert b as a course node is impossible (PK), so delete the
         // stage node first, then add the course node in its place.
-        delete_roadmap_node(&conn, &r1, &RoadmapNodeId::parse("b").unwrap()).unwrap();
+        delete_roadmap_node(&mut conn, &r1, &RoadmapNodeId::parse("b").unwrap()).unwrap();
         add_roadmap_node(&conn, &course_node).unwrap();
         add_roadmap_edge(&mut conn, &edge("e1", "r1", "a", "b")).unwrap();
         add_roadmap_edge(&mut conn, &edge("e2", "r1", "b", "c")).unwrap();
 
-        delete_roadmap_node(&conn, &r1, &RoadmapNodeId::parse("b").unwrap()).unwrap();
+        delete_roadmap_node(&mut conn, &r1, &RoadmapNodeId::parse("b").unwrap()).unwrap();
         assert_eq!(list_roadmap_edges(&conn, &r1).unwrap().len(), 0);
         let course_count: i64 = conn
             .query_row(
@@ -775,7 +1254,8 @@ mod tests {
         );
 
         // Wrong-roadmap deletion is a NotFound, not a silent no-op.
-        let err = delete_roadmap_node(&conn, &r1, &RoadmapNodeId::parse("b").unwrap()).unwrap_err();
+        let err =
+            delete_roadmap_node(&mut conn, &r1, &RoadmapNodeId::parse("b").unwrap()).unwrap_err();
         assert!(matches!(err, StudyError::NotFound { .. }), "{err:?}");
     }
 
@@ -821,5 +1301,222 @@ mod tests {
         assert_eq!(stored[0].id, edge.id);
         assert_eq!(stored[0].id.as_str().len(), 36);
         assert!(!stored[0].id.as_str().contains("->"));
+    }
+
+    fn task(id: &str, owner: OwnerRef) -> NewTask {
+        NewTask {
+            id: TaskId::parse(id).unwrap(),
+            legacy_id: None,
+            owner,
+            text: format!("Task {id}"),
+            tag: None,
+            done: false,
+            created_at: InstantUtc::parse_rfc3339("2026-01-01T00:00:00Z").unwrap(),
+            done_at: None,
+            position: 0,
+        }
+    }
+
+    fn link(id: &str, owner: OwnerRef) -> NewLink {
+        NewLink {
+            id: LinkId::parse(id).unwrap(),
+            legacy_id: None,
+            owner,
+            kind: "link".to_owned(),
+            title: format!("Link {id}"),
+            url_or_text: "https://example.invalid/x".to_owned(),
+            created_at: InstantUtc::parse_rfc3339("2026-01-01T00:00:00Z").unwrap(),
+            position: 0,
+            metadata: None,
+        }
+    }
+
+    fn count(conn: &Connection, sql: &str) -> i64 {
+        conn.query_row(sql, [], |row| row.get(0)).unwrap()
+    }
+
+    #[test]
+    fn task_and_link_owners_must_exist() {
+        let conn = migrated_memory();
+        // Global always works.
+        insert_task(&conn, &task("t-global", OwnerRef::Global)).unwrap();
+        insert_link(&conn, &link("l-global", OwnerRef::Global)).unwrap();
+
+        // Missing course / roadmap / stage owners are rejected before insert.
+        for owner in [
+            OwnerRef::Course(CourseId::parse("ghost-course").unwrap()),
+            OwnerRef::Roadmap(RoadmapId::parse("ghost-roadmap").unwrap()),
+            OwnerRef::Stage(RoadmapNodeId::parse("ghost-stage").unwrap()),
+        ] {
+            let err = insert_task(&conn, &task("t-ghost", owner.clone())).unwrap_err();
+            assert!(matches!(err, StudyError::NotFound { .. }), "{err:?}");
+            let err = insert_link(&conn, &link("l-ghost", owner)).unwrap_err();
+            assert!(matches!(err, StudyError::NotFound { .. }), "{err:?}");
+        }
+        assert_eq!(count(&conn, "SELECT COUNT(*) FROM tasks"), 1);
+        assert_eq!(count(&conn, "SELECT COUNT(*) FROM links"), 1);
+
+        // A course-kind node is not a valid stage owner.
+        create_roadmap(&conn, &roadmap("r1")).unwrap();
+        let mut course_node = node("cn1", "r1", 0);
+        course_node.kind = RoadmapNodeKind::Course;
+        add_roadmap_node(&conn, &course_node).unwrap();
+        let err = insert_task(
+            &conn,
+            &task(
+                "t-wrong-kind",
+                OwnerRef::Stage(RoadmapNodeId::parse("cn1").unwrap()),
+            ),
+        )
+        .unwrap_err();
+        assert!(
+            matches!(err, StudyError::InvalidInput { field: "owner", .. }),
+            "{err:?}"
+        );
+
+        // Real owners work, and open tasks cannot carry done_at.
+        conn.execute(
+            "INSERT INTO courses (id, title, position) VALUES ('c1', 'Course', 0)",
+            [],
+        )
+        .unwrap();
+        insert_task(
+            &conn,
+            &task("t-course", OwnerRef::Course(CourseId::parse("c1").unwrap())),
+        )
+        .unwrap();
+        let mut bad = task("t-bad-done", OwnerRef::Global);
+        bad.done_at = Some(InstantUtc::parse_rfc3339("2026-01-02T00:00:00Z").unwrap());
+        let err = insert_task(&conn, &bad).unwrap_err();
+        assert!(
+            matches!(
+                err,
+                StudyError::InvalidInput {
+                    field: "done_at",
+                    ..
+                }
+            ),
+            "{err:?}"
+        );
+    }
+
+    #[test]
+    fn owner_deletion_cleans_polymorphic_tasks_and_links() {
+        let (mut conn, r1) = roadmap_with_chain();
+        conn.execute(
+            "INSERT INTO courses (id, title, position) VALUES ('c1', 'Course', 0)",
+            [],
+        )
+        .unwrap();
+        let c1 = CourseId::parse("c1").unwrap();
+        let stage_a = OwnerRef::Stage(RoadmapNodeId::parse("a").unwrap());
+        insert_task(&conn, &task("t-global", OwnerRef::Global)).unwrap();
+        insert_task(&conn, &task("t-course", OwnerRef::Course(c1.clone()))).unwrap();
+        insert_task(&conn, &task("t-roadmap", OwnerRef::Roadmap(r1.clone()))).unwrap();
+        insert_task(&conn, &task("t-stage", stage_a.clone())).unwrap();
+        insert_link(&conn, &link("l-course", OwnerRef::Course(c1.clone()))).unwrap();
+        insert_link(&conn, &link("l-roadmap", OwnerRef::Roadmap(r1.clone()))).unwrap();
+        insert_link(&conn, &link("l-stage", stage_a)).unwrap();
+
+        // Deleting a stage node removes only its stage-owned records.
+        delete_roadmap_node(&mut conn, &r1, &RoadmapNodeId::parse("a").unwrap()).unwrap();
+        assert_eq!(count(&conn, "SELECT COUNT(*) FROM tasks"), 3);
+        assert_eq!(count(&conn, "SELECT COUNT(*) FROM links"), 2);
+        assert!(
+            list_tasks_by_owner(&conn, &OwnerRef::Global)
+                .unwrap()
+                .iter()
+                .any(|t| t.id.as_str() == "t-global")
+        );
+
+        // Deleting the course removes course-owned records but keeps the
+        // roadmap task.
+        delete_course(&mut conn, &c1).unwrap();
+        assert_eq!(count(&conn, "SELECT COUNT(*) FROM tasks"), 2);
+        assert_eq!(count(&conn, "SELECT COUNT(*) FROM links"), 1);
+        assert_eq!(
+            list_tasks_by_owner(&conn, &OwnerRef::Roadmap(r1.clone()))
+                .unwrap()
+                .len(),
+            1
+        );
+
+        // Deleting the roadmap removes roadmap (and remaining stage)
+        // records; global tasks survive.
+        delete_roadmap(&mut conn, &r1).unwrap();
+        assert_eq!(count(&conn, "SELECT COUNT(*) FROM tasks"), 1);
+        assert_eq!(count(&conn, "SELECT COUNT(*) FROM links"), 0);
+        assert_eq!(
+            list_tasks_by_owner(&conn, &OwnerRef::Global).unwrap().len(),
+            1
+        );
+
+        // Missing owners are NotFound, not silent no-ops.
+        let err = delete_course(&mut conn, &c1).unwrap_err();
+        assert!(matches!(err, StudyError::NotFound { .. }), "{err:?}");
+        let err = delete_roadmap(&mut conn, &r1).unwrap_err();
+        assert!(matches!(err, StudyError::NotFound { .. }), "{err:?}");
+    }
+
+    #[test]
+    fn timestamp_triggers_reject_raw_writes_in_wrong_formats() {
+        let conn = migrated_memory();
+        // Impossible calendar date (2026 is not a leap year... Feb 30 never exists).
+        let err = conn
+            .execute(
+                "INSERT INTO habits (id, name, created_date, position) VALUES ('h1', 'H', '2026-02-30', 0)",
+                [],
+            )
+            .unwrap_err();
+        assert!(format!("{err}").contains("invalid created_date"), "{err}");
+        // Loose timestamp instead of the fixed-width storage form.
+        let err = conn
+            .execute(
+                "INSERT INTO focus_sessions (id, source, seconds, ended_at, local_date) \
+                 VALUES ('s1', 'manual', 60, '2026-01-01T00:00:00Z', '2026-01-01')",
+                [],
+            )
+            .unwrap_err();
+        assert!(format!("{err}").contains("invalid ended_at"), "{err}");
+        // The exact storage form is accepted.
+        conn.execute(
+            "INSERT INTO focus_sessions (id, source, seconds, ended_at, local_date) \
+             VALUES ('s1', 'manual', 60, '2026-01-01T00:00:00.000000000Z', '2026-01-01')",
+            [],
+        )
+        .unwrap();
+
+        // Garbage that makes strftime return NULL must be rejected, not
+        // silently pass: the comparison is COALESCE(..., 0)-wrapped.
+        for bad_date in ["abcd-ef-gh", "2026/01/01", "", "2026-13-01"] {
+            let err = conn
+                .execute(
+                    "INSERT INTO habits (id, name, created_date, position) VALUES ('hx', 'H', ?1, 9)",
+                    rusqlite::params![bad_date],
+                )
+                .unwrap_err();
+            assert!(
+                format!("{err}").contains("invalid created_date"),
+                "date {bad_date:?} must be rejected: {err}"
+            );
+        }
+        for bad_ts in [
+            "abcd-ef-ghTab:cd:ef.000000000Z",
+            "2026/01/01T00:00:00.000000000Z",
+            "",
+            "2026-02-30T00:00:00.000000000Z",
+        ] {
+            let err = conn
+                .execute(
+                    "INSERT INTO focus_sessions (id, source, seconds, ended_at, local_date) \
+                     VALUES ('sx', 'manual', 60, ?1, '2026-01-01')",
+                    rusqlite::params![bad_ts],
+                )
+                .unwrap_err();
+            assert!(
+                format!("{err}").contains("invalid ended_at"),
+                "timestamp {bad_ts:?} must be rejected: {err}"
+            );
+        }
     }
 }
