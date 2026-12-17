@@ -143,6 +143,36 @@ secret-looking query parameters are masked, and user input embedded in errors
 is whitespace-collapsed and truncated. `InstantUtc`/`LocalDate` parse errors
 use the same preview helper.
 
+## Today feature implementation (Phase 03 headless)
+
+The headless Today feature lives in `src/features/today/` (`domain` for pure rules,
+`service` for storage-backed commands/queries); repository CRUD/query helpers are in
+`src/storage/repo.rs`. Decisions recorded in the module docs:
+
+- **New-input limits are non-destructive.** Imports are never capped or truncated.
+  New habit creation is refused at 30 habits and new global task creation at 200
+  tasks with the typed `StudyError::LimitReached`; imported rows above a cap remain
+  fully readable/toggleable/editable/deletable, and deleting frees room.
+- **Validation replaces silent truncation for new input.** Habit names ≤ 60 chars,
+  task text ≤ 140 chars after inline-tag removal, and tags normalized to 1–20 chars
+  from `[a-z0-9_-]`; violations return `StudyError::InvalidInput`. Imported values
+  longer than these limits are preserved and may be resubmitted unchanged on edit.
+  Whitespace cleaning and inline-tag parsing match `StudyModel.parseTaskInput`
+  (explicit tag wins while the inline token is still stripped).
+- **Owner safety for tasks.** All Today task queries/mutations filter
+  `owner_kind = 'global' AND owner_id IS NULL`; course/roadmap/stage tasks are never
+  listed, retagged, cleared, or deleted by Today commands. Task rows carry UUIDs for
+  new records; ordering matches legacy (new tasks prepended, open tasks before done).
+- **Habits and streaks.** Completion logs are unique per `(habit_id, local_date)`;
+  delete relies on the schema's `ON DELETE CASCADE`. Streak counts through today if
+  today is complete, otherwise from yesterday (cap 400 days, matching the source).
+  Created-date gating is exposed as `habit_expected_on`; the service lists all habits
+  and permits backfilling yesterday, matching the source `dayStats` rule.
+- **Time and revisions.** Commands take explicit `LocalDate`/`InstantUtc` parameters
+  (no system clock in domain/service). Every mutation runs in one worker transaction;
+  returned snapshots carry an aggregate revision that increments only for committed
+  state-changing commands (in-memory for the service session, data persists in SQLite).
+
 ## Backup and recovery
 
 Before each schema migration, create a consistent SQLite backup using the SQLite backup API or a safe equivalent. Importers write only to a new empty destination. Errors leave the previous database usable. A future export feature is desirable but is not a substitute for transactional writes and tested migration recovery.

@@ -6,6 +6,7 @@
 
 pub mod domain;
 pub mod error;
+pub mod features;
 pub mod ids;
 pub mod importer;
 pub mod paths;
