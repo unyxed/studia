@@ -4,7 +4,7 @@ A quiet desktop workspace for focused study, consistent habits, and course progr
 
 Studia is a standalone, Linux-first Rust application built with [GPUI](https://gpui.rs). It is the successor to the `unyxed.study` Omarchy plugin, not a wrapper around it. The original plugin remains untouched.
 
-**Current status:** Phase 00 complete; Phase 01 in progress. The native GPUI window compiles and renders on Linux/Wayland; no product features are implemented yet. The theme/component gallery spike is verified (`docs/spikes/theme-gallery.md`), and embedded playback feasibility is proven via the libmpv software-frame path (`docs/spikes/embedded-playback.md`) — but ADR 0004 remains Proposed pending the owner's production decision (accept SW vs. fork GPUI). The roadmap spike is still pending. Next: complete the roadmap spike, then Phase 02.
+**Current status:** Phase 00 complete; all Phase 01 spikes complete. The native GPUI window compiles and renders on Linux/Wayland; no product features are implemented yet. The theme/component gallery spike is verified (`docs/spikes/theme-gallery.md`), embedded playback feasibility is proven via the libmpv software-frame path (`docs/spikes/embedded-playback.md`), and the native roadmap canvas/outline interaction spike is verified (`docs/spikes/roadmap.md`, crate `spikes/roadmap/`); performance findings and production boundaries are recorded in the spike docs. ADR 0004 remains Proposed pending the owner's production decision (accept SW vs. fork GPUI), so the Phase 01 exit is only partially met. Next: Phase 02 durable core.
 
 ## Product direction
 
