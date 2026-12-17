@@ -1,0 +1,143 @@
+# Roadmap
+
+This is the only implementation progress tracker. Briefs live in `docs/plans/`. Update this file and parity rows in the same change. Checkboxes mean verified behavior, not files merely created.
+
+## Current position
+
+**Phase 00 — foundation.** The project identity, private/proprietary direction, agent instructions, Quiet-informed design foundation, architecture, import contract, parity inventory, and minimal GPUI window exist. There is no database, importer, or product feature yet.
+
+**Next task:** finish scaffold verification and Phase 00 native smoke check. Then execute the three timeboxed Phase 01 technical/design spikes before committing to their production implementations.
+
+## Phase 00 — Foundation and executable plans
+
+- [x] Select name, scope, platform, import, and rewrite strategy
+- [x] Create Rust/GPUI package and minimal native window
+- [x] Add agent instructions, extension guide, and project-local design skill
+- [x] Inspect Quiet MD and establish light/dark/system design direction
+- [x] Define visual DAG roadmaps, richer time insights, and embedded playback gate
+- [x] Put notes and Quiet MD integration on explicit hold
+- [x] Initialize git on `main` and create a private GitHub remote
+- [ ] Pass format, tests, clippy, check, and native-window smoke verification
+
+## Phase 01 — Feasibility and interaction spikes
+
+Brief: [`01-technical-spikes.md`](plans/01-technical-spikes.md)
+
+- [ ] Timeboxed libmpv ↔ GPUI external-texture spike on owner’s Wayland hardware
+- [ ] Playback resize/seek/pause/volume/shutdown/frame-pacing evidence and ADR resolution
+- [ ] Native roadmap canvas/outline interaction prototype with synthetic data only
+- [ ] Light/dark component gallery and semantic theme resolver prototype
+- [ ] Record performance findings and production boundaries; keep spikes out of release path
+
+**Exit:** embedded playback is proven or escalated to the owner; roadmap/theme approaches have native evidence. No fake production claims.
+
+## Phase 02 — Durable core and safe import
+
+Brief: [`02-core-and-import.md`](plans/02-core-and-import.md)
+
+- [ ] XDG paths, typed errors, domain IDs/dates, secret-safe tracing
+- [ ] SQLite worker, WAL/foreign keys/busy timeout, migrations and backup
+- [ ] Durable schema including roadmap DAG/layout and typed time sources
+- [ ] Read-only legacy parsers and synthetic golden fixtures
+- [ ] Dry-run/report, transactional import, destination refusal; notes deliberately skipped
+- [ ] Import CLI and rollback/source-immutability tests
+
+**Exit:** a copied representative legacy installation imports accurately and works without legacy caches/files (except user-owned media/downloads).
+
+## Phase 03 — Today and tasks
+
+Brief: [`03-daily-focus-summary.md`](plans/03-daily-focus-summary.md)
+
+- [ ] Quiet-inspired native navigation and shared light/dark/system UI primitives
+- [ ] Habits CRUD/toggle, Today/Yesterday, created-date and streak rules
+- [ ] Task CRUD/done/clear, inline tags, filters, global tag operations
+- [ ] Empty/error/loading states and complete keyboard workflows
+
+## Phase 04 — Timer
+
+Brief: [`03-daily-focus-summary.md`](plans/03-daily-focus-summary.md)
+
+- [ ] Application-owned Focus/Break/Stopwatch state machine
+- [ ] Monotonic timing, checkpoint recovery, exactly-once completion
+- [ ] Presets, custom areas, logging, reset, notifications
+- [ ] Dot-matrix hourglass, reduced motion, compact navigation status
+
+## Phase 05 — Time insights
+
+Brief: [`03-daily-focus-summary.md`](plans/03-daily-focus-summary.md)
+
+- [ ] Manual time entry CRUD and validation
+- [ ] Day/trailing-7/trailing-30 totals and per-label distributions
+- [ ] Heatmap, current/best consistency, and separate course-watch streak
+- [ ] Polished chronological activity timeline and editable session history
+- [ ] Native light/dark visual review of dense, empty, and mixed-source states
+
+**Exit:** focus/manual/video time reconciles exactly, looks intentional, and remains understandable without color alone.
+
+## Phase 06 — Local library
+
+Brief: [`06-library-and-playback.md`](plans/06-library-and-playback.md)
+
+- [ ] Roots/layouts, scanner, natural sorting, chapters, loose videos
+- [ ] Background duration probing and rebuildable caches
+- [ ] Move detection preserving IDs, metadata, and progress
+- [ ] Library/course views, search/filter, metadata/cover editing
+- [ ] Lesson ordering/hiding/watched state and progress calculations
+
+## Phase 07 — External playback and progress core
+
+Brief: [`06-library-and-playback.md`](plans/06-library-and-playback.md)
+
+- [ ] Backend-independent playback commands/state and external mpv adapter
+- [ ] Position/seen/resume/report sequencing and last-played behavior
+- [ ] Watch-time accounting and exactly-once summary integration
+- [ ] Bookmarks and Continue across courses/roadmaps
+- [ ] Actionable missing-tool and playback-error handling
+
+## Phase 08 — Visual roadmaps and course organization
+
+Brief: [`08-content-and-roadmaps.md`](plans/08-content-and-roadmaps.md)
+
+- [ ] Course tasks, links/snippets, local files (notes remain on hold)
+- [ ] DAG node/edge commands, cycle prevention, legacy chain import
+- [ ] Production canvas editor: nodes, connections, arrange, pan/zoom, undo
+- [ ] Synchronized accessible outline/list and all keyboard operations
+- [ ] Course/roadmap progress bars, deduplicated rollups, Continue
+- [ ] Resolve Readily support explicitly
+
+**Exit:** creating a branching learning path is enjoyable and its progress remains as trustworthy as the original linear model.
+
+## Phase 09 — Embedded player
+
+Brief: [`09-embedded-player.md`](plans/09-embedded-player.md)
+
+- [ ] Production media backend behind the Phase 07 playback contract
+- [ ] Native in-view video, resizing/fullscreen, clean lifecycle, frame pacing
+- [ ] Seek/volume/speed/subtitles/audio tracks and keyboard controls
+- [ ] Resume/bookmarks/watch-time parity independent of render FPS
+- [ ] External-player preference/fallback and buffering/error states
+
+**Exit:** the ADR 0004 capability matrix passes on real hardware. No overlaid foreign window counts as embedded.
+
+## Phase 10 — Web courses and downloads
+
+Brief: [`10-web-and-downloads.md`](plans/10-web-and-downloads.md)
+
+- [ ] yt-dlp video/playlist import, refresh, streaming options
+- [ ] Bounded tutorial-site TOC parsing and secure direct fetching
+- [ ] Resumable downloads, progress, cancellation, safe deletion
+- [ ] Protected-source secret handling and redaction
+- [ ] Offline/unavailable/downloaded fallback behavior
+
+## Phase 11 — Settings, polish, and release
+
+Brief: [`11-release.md`](plans/11-release.md)
+
+- [ ] Complete settings, window behavior, notifications, tool diagnostics
+- [ ] Keyboard/accessibility/responsive/reduced-motion audit
+- [ ] Native light/dark/system review at default/minimum window sizes
+- [ ] Real-data-copy import rehearsal and migration backup/recovery
+- [ ] Packaging, desktop entry, icon, installation/troubleshooting docs
+- [ ] All parity rows resolved and full verification green
+
+**Exit:** a fresh Linux user can install, optionally import, plan, focus, watch, and track learning without Omarchy or Python. Notes are excluded until separately approved.

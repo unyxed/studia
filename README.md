@@ -1,0 +1,60 @@
+# Studia
+
+A quiet desktop workspace for focused study, consistent habits, and course progress.
+
+Studia is a standalone, Linux-first Rust application built with [GPUI](https://gpui.rs). It is the successor to the `unyxed.study` Omarchy plugin, not a wrapper around it. The original plugin remains untouched.
+
+**Current status:** foundation scaffold only. The window and core crate compile; product features are planned, not implemented.
+
+## Product direction
+
+- Today: habits, tagged tasks, and a clear daily queue
+- Timer: focus, break, and stopwatch modes with the signature dot-matrix hourglass
+- Summary: editable time entries, totals, streaks, and a 14-week heatmap
+- Library: local and web courses, lessons, links, files, and roadmaps
+- Playback: embedded video, external mpv fallback, resume, bookmarks, downloads, and watch-time reporting
+- Roadmaps: visual node-based planning with progress tracking and an accessible list view
+- Appearance: light, dark, and system themes
+
+The first complete release aims for feature parity with the plugin. “Minimal” describes the interface and architecture, not a reduced feature target.
+
+## Run
+
+Prerequisites: stable Rust and the Linux build dependencies required by GPUI. Product milestones will additionally use `mpv`, `ffprobe`, and `yt-dlp`.
+
+```bash
+cargo run
+cargo test
+cargo fmt --check
+cargo clippy --all-targets -- -D warnings
+```
+
+## Documentation map
+
+| Document | Purpose |
+| --- | --- |
+| [`AGENTS.md`](AGENTS.md) | Mandatory working agreement for AI agents and contributors |
+| [`DESIGN.md`](DESIGN.md) | Visual principles and standalone design tokens |
+| [`docs/PRODUCT.md`](docs/PRODUCT.md) | Product principles, scope, and release criteria |
+| [`docs/PLUGIN_PARITY.md`](docs/PLUGIN_PARITY.md) | Inventory of behavior to preserve or deliberately change |
+| [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) | Module boundaries, runtime model, and integrations |
+| [`docs/DATA.md`](docs/DATA.md) | Standalone persistence design and invariants |
+| [`docs/MIGRATION.md`](docs/MIGRATION.md) | Safe one-time import from the Omarchy plugin |
+| [`docs/ROADMAP.md`](docs/ROADMAP.md) | Ordered milestones and progress tracker |
+| [`docs/EXTENDING.md`](docs/EXTENDING.md) | Rules for safely adding future ideas |
+| [`docs/REFERENCES.md`](docs/REFERENCES.md) | Quiet MD, Study, roadmap.sh, and media provenance |
+| [`docs/HANDOFF.md`](docs/HANDOFF.md) | Exact current state and next action for a new agent |
+| [`docs/plans/`](docs/plans/) | Implementation-ready phase briefs |
+| [`docs/decisions/`](docs/decisions/) | Architecture decisions and their tradeoffs |
+
+## Data safety
+
+Studia will use its own XDG data directory after import. It must never write to the plugin’s files. The importer will be read-only, transactional, repeatable, and will produce a report of imported and skipped records. No automatic import or migration is implemented yet.
+
+## Extensibility
+
+Studia is intended to grow beyond the original plugin. See [`docs/EXTENDING.md`](docs/EXTENDING.md) for the approved way to add features without turning the core into a tangle of UI and platform dependencies.
+
+## License and visibility
+
+Proprietary; all rights reserved. See [`LICENSE`](LICENSE). The repository is private until the owner explicitly decides otherwise. Third-party dependencies retain their own licenses.
