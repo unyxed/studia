@@ -4,9 +4,11 @@ This is the only implementation progress tracker. Briefs live in `docs/plans/`. 
 
 ## Current position
 
-**Phase 00 complete; Phase 01 is next.** The project identity, private/proprietary direction, agent instructions, Quiet-informed design foundation, architecture, import contract, parity inventory, and verified native GPUI window exist. There is no database, importer, or product feature yet.
+**Phase 00 complete; Phase 01 in progress.** The project identity, private/proprietary direction, agent instructions, Quiet-informed design foundation, architecture, import contract, parity inventory, and verified native GPUI window exist. There is no database, importer, or product feature yet.
 
-**Next task:** execute the three timeboxed Phase 01 technical/design spikes, embedded playback first, before committing to their production implementations.
+Phase 01 spike status (merged to `main`): the Light/dark theme/component gallery spike is verified (`docs/spikes/theme-gallery.md`); embedded playback feasibility is proven via the libmpv software-frame (SW) path (`docs/spikes/embedded-playback.md`, spike crate `spikes/embedded-player/`), but ADR 0004 remains **Proposed** pending the owner's production decision (accept SW vs. fork GPUI) — it is not accepted. The native roadmap canvas/outline spike is still pending (in progress on its own branch/worktree, not merged).
+
+**Next task:** complete the roadmap spike, then proceed to Phase 02. Record production boundaries from the completed spikes; do not commit to production embedded playback until the owner decides ADR 0004.
 
 ## Phase 00 — Foundation and executable plans
 
@@ -26,7 +28,7 @@ Brief: [`01-technical-spikes.md`](plans/01-technical-spikes.md)
 - [ ] Timeboxed libmpv ↔ GPUI external-texture spike on owner’s Wayland hardware
 - [ ] Playback resize/seek/pause/volume/shutdown/frame-pacing evidence and ADR resolution
 - [ ] Native roadmap canvas/outline interaction prototype with synthetic data only
-- [ ] Light/dark component gallery and semantic theme resolver prototype
+- [x] Light/dark component gallery and semantic theme resolver prototype
 - [ ] Record performance findings and production boundaries; keep spikes out of release path
 
 **Exit:** embedded playback is proven or escalated to the owner; roadmap/theme approaches have native evidence. No fake production claims.

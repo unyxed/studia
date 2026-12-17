@@ -13,7 +13,7 @@ Last updated: 2026-12-17
 
 ## What exists
 
-Documentation and a minimal compile-targeted GPUI window only. No database, importer, habits, timer, summaries, library, roadmap editor, or playback implementation exists.
+Documentation, a minimal compile-targeted GPUI window, and the merged Phase 01 spikes only (`spikes/theme-gallery/`, `spikes/embedded-player/` — evidence crates outside production paths). No database, importer, habits, timer, summaries, library, roadmap editor, or production playback implementation exists. Phase 00 is complete; Phase 01 is in progress: theme/component gallery verified, embedded playback feasibility proven via the libmpv SW frame path (ADR 0004 still Proposed), roadmap spike still pending.
 
 The source plugin was audited at commit `32034f567c0cacf05190259c42cca8889833c0b9`. Quiet MD was inspected at `6e794fd4f023c626b790ea28db61a1bd612347f4` as the owner-approved UI reference. See `docs/REFERENCES.md`.
 
@@ -36,13 +36,15 @@ Native smoke **passed**. Hyprland reported a mapped, visible native Wayland clie
 
 Root causes and fixes are in ADR 0006: explicitly enable `gpui_platform` features `wayland` and `x11` to avoid silent headless fallback; initialize `env_logger`; explicitly use Liberation Sans because `.SystemUIFont` failed on this host. Do not regress these while extracting the theme layer.
 
+Phase 01 spikes merged to `main` on 2026-12-17 (no conflicts): `phase01-theme` (`f3ecff0`, merge `1c96bf9`) and `phase01-media` (`097b933`, merge `7400699`); `docs/spikes/embedded-playback.md` keeps the completed evidence version (ADR 0004 remains Proposed pending owner decision). `phase01-roadmap` was deliberately not merged — still in progress in its own worktree. Post-merge root checks passed: `cargo fmt --check`, `cargo test` (1 unit test), `cargo clippy --all-targets -- -D warnings`, `cargo check`, `git diff --check`; both spike crates also pass `cargo check`.
+
 GitHub API confirms visibility `PRIVATE`, `isPrivate: true`, and default branch `main`.
 
 ## Next exact action
 
-1. Start `docs/plans/01-technical-spikes.md`, embedded playback first. Complete `docs/spikes/embedded-playback.md` with real Wayland measurements. Do not add `gpui_interop` as if it supported pinned GPUI.
-2. Run roadmap-canvas and Light/Dark/System component spikes as independent tasks where safe; keep production files free of synthetic spike content.
-3. Keep spikes and synthetic data out of production paths. If embedded rendering cannot meet the gate, stop and ask the owner before changing GPUI or the requirement.
+1. Complete the roadmap spike (`docs/plans/01-technical-spikes.md` §2, native roadmap canvas/outline prototype with synthetic data only) on its own branch/worktree; it is the only remaining Phase 01 spike. Keep production files free of synthetic spike content.
+2. Theme gallery and embedded playback spikes are done and merged (see Verification). Owner decision still pending: accept the libmpv SW path for production (ADR 0004 Option A) or fork GPUI for zero-copy (Option B). Do not claim ADR 0004 accepted and do not add `gpui_interop` as if it supported pinned GPUI.
+3. After the roadmap spike completes, proceed to Phase 02 (durable core and safe import) per `docs/plans/02-core-and-import.md`. Keep spikes and synthetic data out of production paths.
 
 ## Hazards
 
