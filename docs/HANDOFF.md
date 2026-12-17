@@ -8,7 +8,7 @@ Last updated: 2026-12-17
 - GitHub: `https://github.com/unyxed/studia` (created private; verify again before sharing)
 - Default branch: `main`
 - License: proprietary, all rights reserved; do not make public or relicense without owner approval
-- Base commit: initial scaffold commit; see `git log -1 --oneline`
+- Base commit: `a3e14a4` (`chore: establish Studia project foundation`); also inspect `git log -1 --oneline` for later handoffs
 - Worktree state: inspect `git status --short` before continuing
 
 ## What exists
@@ -30,12 +30,16 @@ The source plugin was audited at commit `32034f567c0cacf05190259c42cca8889833c0b
 
 ## Verification at handoff
 
-Update this section after every work session with commands actually run and native visual results. Initial documentation/scaffold checks are in progress; see `docs/ROADMAP.md` for unchecked Phase 00 native smoke verification. Never infer a pass from this file alone.
+Passed on 2026-12-17 with Rust/Cargo 1.100.1: `cargo fmt --check`, `cargo test` (1 unit test plus empty binary/doc suites), `cargo clippy --all-targets -- -D warnings`, and `cargo check`. `git diff --check` also passed. The initial `gpui-platform` dependency typo was corrected to `gpui_platform`; clippy color literals were fixed.
+
+Native smoke **did not pass**: `cargo run` built and left `target/debug/studia` running without an error, but `hyprctl clients -j` listed no Studia window. The owned test process was terminated. No screenshot or visual approval is claimed. Phase 00 native verification remains unchecked.
+
+GitHub API confirms visibility `PRIVATE`, `isPrivate: true`, and default branch `main`.
 
 ## Next exact action
 
-1. Finish Phase 00 checks: `cargo fmt --check`, `cargo test`, `cargo clippy --all-targets -- -D warnings`, `cargo check`, and native-window launch/capture.
-2. Record results here and check Phase 00 verification only if it truly passed.
+1. Debug the GPUI 0.3.0 native window smoke failure on Wayland: reproduce with logging and compare the exact crate `examples/hello_world.rs`. Confirm window creation/error handling and GPU/session compatibility; do not mark it verified from the running process alone.
+2. Once an actual window is captured, update Phase 00 and this file.
 3. Start `docs/plans/01-technical-spikes.md`, embedded playback first. Complete `docs/spikes/embedded-playback.md` with real Wayland measurements. Do not add `gpui_interop` as if it supported pinned GPUI.
 4. Keep spikes and synthetic data out of production paths. If embedded rendering cannot meet the gate, stop and ask the owner before changing GPUI or the requirement.
 

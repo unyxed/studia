@@ -15,13 +15,13 @@ impl Render for Workspace {
             .justify_center()
             .items_center()
             .gap_3()
-            .bg(rgb(0xfafafa))
-            .text_color(rgb(0x0a0a0a))
+            .bg(rgb(0x00fa_fafa))
+            .text_color(rgb(0x000a_0a0a))
             .child(div().text_2xl().child(APP_NAME))
             .child(
                 div()
                     .text_sm()
-                    .text_color(rgb(0x737373))
+                    .text_color(rgb(0x0073_7373))
                     .child("A quiet place to learn."),
             )
     }
