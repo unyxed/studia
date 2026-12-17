@@ -1,0 +1,33 @@
+[package]
+name = "embedded-player-spike"
+version = "0.1.0"
+edition = "2024"
+description = "Phase 01 spike: libmpv software-rendered frames inside a GPUI 0.3.0 view (not shipped Studia code)"
+license = "LicenseRef-Proprietary"
+publish = false
+
+# Separate crate on purpose: the root Studia crate forbids unsafe_code and must
+# not gain libmpv/GPUI-interop dependencies from a spike. This crate has its
+# own lockfile/Cargo.toml so it cannot conflict with the root package.
+
+[dependencies]
+env_logger = "0.11.8"
+gpui = "=0.3.0"
+gpui_platform = { version = "=0.3.0", features = ["wayland", "x11"] }
+# No codecs needed: only RgbaImage/Frame buffer types. GPUI's own image
+# dependency enables the formats it decodes; default-features here would
+# pull rav1e/AVIF encoder crates for no benefit.
+image = { version = "=0.25.10", default-features = false }
+smallvec = "1"
+
+[profile.release]
+debug = true
+
+[lints.rust]
+# unsafe_code is denied at the crate root in src/main.rs and allowed only
+# in src/mpv_ffi.rs (the single narrow FFI adapter). Root Studia forbids it.
+unsafe_code = "deny"
+
+[lints.clippy]
+all = "warn"
+pedantic = "warn"

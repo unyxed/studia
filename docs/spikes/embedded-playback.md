@@ -1,57 +1,96 @@
 # Embedded playback spike record
 
-Status: **not started**. This template must be completed with evidence before ADR 0004 is accepted.
+Status: **completed (feasibility proven on the software path; zero-copy path rejected for pinned GPUI 0.3.0)**. ADR 0004 remains Proposed pending the owner's accept-SW vs fork-GPUI decision (see Decision).
+
+Spike code lives in the separate crate `spikes/embedded-player/` (own `Cargo.toml`/`Cargo.lock`; no root manifest, lockfile, or production sources were touched). Synthetic media is generated locally by `spikes/embedded-player/tools/make_media.sh` and is git-ignored, never committed.
 
 ## Environment
 
-- Date/operator:
-- Studia base commit and spike diff:
-- OS/compositor/session (`echo $XDG_SESSION_TYPE`):
-- GPU/driver:
-- GPUI and platform versions/commits:
-- wgpu version/commit:
-- libmpv version and available render APIs:
-- Any interop/fork commit and patch:
-- Rust toolchain:
+- Date/operator: 2026-12-17, Phase 01 media spike worktree `phase01-media`
+- Studia base commit: `d745171` (`fix: enable native Linux GPUI rendering`)
+- OS/compositor/session: Arch Linux, kernel `7.3.6-17-omarchy`, Hyprland 0.57.2, `XDG_SESSION_TYPE=wayland`, `WAYLAND_DISPLAY=wayland-1`
+- GPU/driver: NVIDIA GeForce RTX 5050 (GB207), driver 620.85.02, Vulkan 1.4.357 (`vulkaninfo`), DRM render node `/dev/dri/renderD128`
+- GPUI and platform versions/commits: `gpui =0.3.0`, `gpui_platform =0.3.0` with `wayland`+`x11` features (registry crates, exactly as pinned in the root app)
+- wgpu version/commit: `wgpu 31.0.1` (pulled by `gpui_renderer_wgpu 0.3.0`, the Linux Wayland renderer)
+- libmpv version and available render APIs: mpv 0.42.0, `libmpv.so.2.6.0`, headers `/usr/include/mpv/{client,render,render_gl}.h`. Render backends present in this build: `opengl` and `sw` (no wgpu/Vulkan render backend in libmpv).
+- Any interop/fork commit and patch: none used. `gpui_interop 0.2.1` was inspected in the local registry cache and rejected (see Candidate paths).
+- Rust toolchain: rustc/cargo 1.100.1, edition 2024
+- Test media (synthetic, generated locally with ffmpeg lavfi): `synthetic-720p.mkv` — testsrc2 1280x720@30, 40.0 s, H.264 + AAC eng + AAC spa + SRT eng subtitle (3 cues); `synthetic-second-360p.mkv` — 640x360@30, 20.0 s (replace-media target); `corrupt.mkv` — 10-byte non-media file.
 
 ## Candidate paths evaluated
 
-Document GL/EGL→DMA-buf/wgpu, software/other backends, rejected approaches, and why. `gpui_interop` 0.2.1 + `bite-gpui` is not evidence of GPUI 0.3 compatibility.
+1. **`gpui_interop` 0.2.1 + DMA-buf/wgpu — rejected, not compatible.**
+   The cached crate depends on the `bite-gpui` fork's `gpui_engine` payload types and its own `gpui` facade (`GpuCanvasContext::paint_texture`, `Adapter::wgpu()`), none of which exist in pinned `gpui 0.3.0`. Grepping the `gpui 0.3.0` sources confirms there is no public external-texture/GPU-canvas API at all (no `GpuCanvas`, `paint_texture`, `try_device`, or DMA-buf import in `gpui`/`gpui_platform_linux`/`gpui_renderer_wgpu` public surface). Using it would require forking GPUI's wgpu renderer — explicitly out of this spike's timebox, and a GPUI replacement needs owner escalation per the Phase 01 brief.
+2. **libmpv `opengl` render API → EGL → DMA-buf → wgpu — not attempted beyond analysis.**
+   libmpv's GL backend requires a current GL context on the render thread, `MPV_RENDER_PARAM_WL_DISPLAY`, and (for NVIDIA) GLX/EGL interop; GPUI 0.3.0's wgpu atlas exposes no way to import a GL/EGL/DMA-buf image. The only completion of this path inside pinned GPUI would be GL render → `glReadPixels` CPU readback → `RenderImage`, i.e. the same CPU-copy cost as the SW path plus an EGL context lifecycle. No benefit over path 3 for a spike.
+3. **libmpv `sw` render API → BGRA frame → GPUI `RenderImage` — CHOSEN and measured.**
+   `MPV_RENDER_API_TYPE_SW` renders into a caller-owned CPU buffer. GPUI 0.3.0's supported dynamic-image route is `RenderImage::new(vec![Frame])` (`image =0.25.10`, `smallvec 1.16.6`) displayed with `img(...).object_fit(ObjectFit::Contain)`. GPUI `RenderImage` frames are **BGRA**: GPUI's own decode swaps RGBA→BGRA (`gpui` platform.rs `decode_static_image_from_decoder`) and the wgpu atlas texture is `Bgra8Unorm`, so mpv `bgr0` bytes are preserved as-is with only the unused byte replaced by alpha (`bgr0_to_bgra_strided`). Each new `RenderImage` uploads one new atlas entry; the previous entry is released with `Window::drop_image`. This is real embedded playback (video composited inside the GPUI view, proven by screenshots), at the cost of one CPU→GPU frame copy per frame. mpv's own header calls the SW renderer "extremely simple (but slow)"; measurements below show what "slow" means on this hardware at 720p in release builds. *Correction during review:* the first spike iteration fed RGBA (swapped) bytes; comparing a screenshot against an FFmpeg-extracted ground-truth frame at the same burned timestamp showed red/blue-swapped segment hues. Fixed to BGRA preservation and re-verified (see Test matrix).
+4. **Overlaid foreign mpv window (`wid` embedding) — rejected.** Explicitly not embedded playback per ADR 0004.
 
 ## Ownership and safety
 
-- Decode thread:
-- Render owner/thread:
-- Callback behavior (wake only):
-- Buffer allocation and fences/reuse:
-- Active playback session/generation fencing:
-- Resize/fullscreen ownership:
-- Shutdown/reopen sequence:
-- Unsafe/FFI adapter boundary:
+- Decode thread: libmpv internal decode threads (SW decode; `hwdec=no` set explicitly in this spike — no hardware decode on the SW path).
+- Render owner/thread: a dedicated `spike-mpv-render` thread is the exclusive caller of `mpv_render_*` for the session's single render context. Render-context ownership: the owner thread *creates* the context (the SW backend has no GL context to migrate), the render thread *uses and frees it exactly once* before exiting, and only then does the owner call `mpv_terminate_destroy`. It runs `mpv_render_context_update` + `mpv_render_context_render` (SW, `bgr0`, 64-byte-aligned stride, `MPV_RENDER_PARAM_BLOCK_FOR_TARGET_TIME=0`) into one reused CPU buffer, converts to BGRA (alpha inserted, channel order preserved), and publishes the finished frame. Creation-failure cleanup is reverse-order with no leaked handles, callbacks, or unjoined threads: render-context-create failure just terminates the core (no thread/callback exists yet); render-thread spawn failure clears the update callback, frees the context on the owner thread, then terminates; `loadfile` failure stops + joins the render thread (which frees the context), clears the wakeup callback, then terminates.
+- Callback behavior (wake only): the render update callback and the mpv wakeup callback only set an atomic / notify a condvar. No callback calls any mpv API, allocates frames, or touches GPUI.
+- Control/owner thread: a separate `spike-mpv-owner` thread exclusively owns the `mpv_handle` (init, options, properties, `mpv_wait_event`, commands, `mpv_terminate_destroy`). The GPUI main thread never calls libmpv; it only sends `Control` messages over an mpsc channel and reads snapshot/frame state. `MPV_RENDER_PARAM_ADVANCED_CONTROL` is deliberately **not** set, so a threading mistake degrades with mpv log warnings instead of a fatal deadlock.
+- Buffer allocation and fences/reuse: there are no GPU fences on this path (nothing is GPU-shared). The CPU ownership fence is a single-slot published frame: the render thread is the only writer of the SW buffer; a published frame moves (under a short mutex) into a one-deep slot and is taken (moved out) by the UI tick. If the render thread publishes again before the UI takes the slot, the superseded frame is counted as `dropped_unshown` and discarded. GPUI performs the atlas upload on its own render path. Resize reallocates the render thread's buffer when the shared target size changes; the render thread is the only thread that ever touches that allocation.
+- Active playback session/generation fencing: each session increments `session_gen`. Every frame carries its session id; the UI drops frames whose session ≠ current generation (counted as `stale_dropped`; 0 observed in the recorded runs). Teardown also clears the published slot.
+- Resize/fullscreen ownership: GPUI owns the window. The UI tick derives the SW target size from `window.viewport_size()` (capped at 1280x720 device pixels — see Unsupported) and publishes it to the render thread. Fullscreen is GPUI's `Window::toggle_fullscreen`.
+- Shutdown/reopen sequence: owner signals the render thread to stop → joins it (the render thread frees the render context exactly once, before exiting) → clears the wakeup callback → `mpv_terminate_destroy`. Reopen repeats this and creates a fresh core + render context + render thread. `Replace media` uses `loadfile … replace` inside the same session. App quit sends `Shutdown`, joins the owner thread (which joins the render thread), then quits GPUI. The final three recorded auto-test runs exited with process status 0 and no orphan spike processes (an intermediate run during test-strengthening correctly exited 1, proving failure propagation).
+- Unsafe/FFI adapter boundary: all `unsafe` is confined to `spikes/embedded-player/src/mpv_ffi.rs` (`#![allow(unsafe_code)]` there; the crate root denies unsafe, the root Studia crate still forbids it). FFI structs mirror the installed mpv 0.42 headers (`mpv_render_param`, `mpv_event`, `mpv_event_property`, `mpv_event_log_message`); events/log strings are copied before the next `mpv_wait_event` call invalidates them. `Window::drop_image` handles previous-atlas-entry release (deferred internally while a rendered frame still references it).
 
 ## Test matrix
 
+Evidence source: release binary, `--auto-test` scripted sequence (18 stage checks + overall, each stage asserting against its own frame baseline; failures propagate to a nonzero process exit — verified during development when an intermediate over-strict build correctly exited 1). Final binary: 3 consecutive end-to-end Wayland runs, all PASS with exit 0. Plus `--headless` player-core runs and window screenshots captured with `grim` (windowed + fullscreen; testsrc2 content, burned timestamp, and an mpv-rendered SRT subtitle cue visible inside the GPUI view). Colour correctness was checked against an FFmpeg-extracted ground-truth frame at the screenshot's burned timestamp (t=0.533 s): segment hues red/green/yellow/blue/magenta/cyan match between FFmpeg and the fixed BGRA screenshot (the pre-fix RGBA screenshot had segments 1/4 and 3/6 R/B-swapped).
+
 | Test | Evidence/result |
 | --- | --- |
-| Video truly inside GPUI view | pending |
-| Play/pause/seek/volume | pending |
-| Subtitle/audio track enumeration and switch | pending |
-| Resize and fullscreen | pending |
-| Resume/progress/watch-time reconciliation | pending |
-| Repeated open/close/reopen | pending |
-| Replace media during playback | pending |
-| Suspend/resume | pending |
-| Clean app/process shutdown | pending |
-| Frame pacing (measure, do not estimate) | pending |
-| Main-thread stalls (measure) | pending |
-| Memory/GPU resource stability | pending |
-| Missing/corrupt media and driver failure | pending |
-| External mpv fallback unaffected | pending |
+| Video truly inside GPUI view | PASS. Screenshots show testsrc2 frames composited in the GPUI window (windowed `1100x734`, fullscreen `1920x1080`) with correct colours (BGRA preserved; segment hues matched against an FFmpeg ground-truth frame at the same timestamp after fixing an initial R/B swap), live stats/controls as native GPUI elements in the same window. No foreign window present. |
+| Play/pause/seek/volume | PASS (final runs): playback advances 0.067→2.067 s with frames 5→65; pause freezes `time-pos` exactly (2.133→2.133 over 1.2 s); seek-absolute 20 s lands at 20.0 with frames advancing from baseline; seek-relative −5 s moves backwards by >2 s (observed landing ≈8.3 s in all runs — direction/magnitude asserted, exact landing not asserted; production seek semantics need their own test); volume set 42 reads back 42; speed 1.5 reads back 1.5; mute toggled via property (not separately asserted). Interactive buttons + keyboard (space/arrows/m/f) are wired to the same controls. |
+| Subtitle/audio track enumeration and switch | PASS: `track-list` enumerated exactly as audio#1 eng, audio#2 spa, sub#1 eng (plus one empty-type phantom entry #4, filtered out by kind). Audio cycle 1→2 PASS; subtitle cycle `no`→1 PASS (absent-aid cycling uses a unit-tested `next_track_index`/`map_or` helper — no index overflow). SRT cue rendered by mpv SW in the fullscreen screenshot. ASS/complex styling untested. |
+| Resize and fullscreen | PASS: resize asserted on actual SW frame dimensions — 640x480 window → `608x310` (within asserted ranges and different from the pre-resize `1068x564`), restore → `1148x590`, with frames advancing at each stage. Fullscreen asserted via `Window::is_fullscreen()` reported by the UI tick: entered=true, frames advance while fullscreen (130→167), exited=true. One layout bug found and fixed during the spike (controls clipped in fullscreen; `min_h_0`/`overflow_hidden` on the video area — windowed layout re-screenshot verified). |
+| Resume/progress/watch-time reconciliation | PARTIAL. `time-pos`/`duration`/`eof-reached` are observed from the owner thread and displayed; they advance/freeze independently of render FPS (pause-freeze check proves it). No production `PlaybackSession`/watch-interval pipeline exists yet — that is Phase 09 work, not spike code. |
+| Repeated open/close/reopen | PASS: 3 consecutive full teardowns/recreates in-process (`session_gen` 1→4, frames resume after each, ~10.5 s total run). Two further full process runs repeated the sequence. |
+| Replace media during playback | PASS: `loadfile replace` switches 40.0 s 720p → 20.0 s 360p in-session (`duration=20.021`, path updated); reopen after replace uses the replaced path. |
+| Suspend/resume | NOT TESTED. No suspend was performed; the spike has no suspend handling. GPUI/mpv would need a dedicated test (mpv pauses internally on idle; unproven here). |
+| Clean app/process shutdown | PASS: auto-test quit path exits 0 in all 3 runs (owner joins render thread; render context freed before `mpv_terminate_destroy`); no leftover processes after interactive-run timeout kill (SIGTERM) either. |
+| Frame pacing (measure, do not estimate) | Measured, release build. Headless (no GPUI), 1280x720 SW target: 239 frames in ~8 s (29.9 fps from a 30 fps source), `mpv_render_context_render` mean 0.40 ms / max 3.3 ms, bgr0→BGRA conversion mean 0.80 ms / max 1.35 ms. In-GPUI final runs (~1068x564 frames, ~10.5 s each): render mean 0.68–0.74 ms / max 7–11 ms, convert mean 0.50–0.55 ms / max ~1.2 ms, `RenderImage` build mean ≤0.01 ms; published 259–263, displayed 249–255, dropped-unshown 7–10 per run (drops concentrated at pause/reopen boundaries). Debug builds are far slower (convert mean ~13 ms at 720p unoptimised) — do not quote debug numbers. |
+| Main-thread stalls (measure) | Measured: GPUI tick-task processing mean ~0.00 ms / max ≤0.69 ms; tick gap (8 ms timer + main-thread work) mean 8.07 ms / max 14–25 ms across the final runs (machine also carried parallel-agent load at times), i.e. no multi-hundred-ms stalls and decoding/rendering demonstrably off the main thread. Caveat: GPUI atlas-upload/paint cost happens inside GPUI's own frame draw and is only bounded indirectly via the tick-gap figure, not separately instrumented. |
+| Memory/GPU resource stability | PARTIAL. Per-frame: one new atlas entry (2.4 MB at 1068x564 BGRA), previous released via `drop_image`; no growth observed across 4 sessions in ~10.5 s runs. Interactive sample at ~6 s: RSS ≈ 318 MB peak, 78 threads (whole process incl. mpv internals + Vulkan/wgpu). Long-session (hours) leak stability untested. |
+| Missing/corrupt media and driver failure | PASS for corrupt: requires positive evidence — a *new* mpv log error `Failed to recognize file format` (changed from pre-load log) together with `loaded=false` + `idle=true` and stalled frame counter (257→257); no crash, and reload of valid media recovers (path + new frames from baseline). Driver/device-lost failure NOT TESTED. |
+| External mpv fallback unaffected | PASS by construction: no production code was modified; the root app still builds/runs as before (only `spikes/` and this document are new). |
+
+Build/verification for the spike crate (all with `CARGO_TARGET_DIR` on the large disk because `/tmp` tmpfs hit its quota during parallel builds): `cargo fmt --check` clean, `cargo test` 5/5 (BGRA conversion incl. padded stride, short/tight-stride rejection, duration stats, `next_track_index` wrap/default), `cargo clippy --all-targets -- -D warnings` clean, `cargo check` clean, release `--headless` and 3× `--auto-test` runs above (exit 0).
+
+Run it:
+
+```bash
+bash spikes/embedded-player/tools/make_media.sh   # synthetic media (git-ignored)
+cargo run --release --manifest-path spikes/embedded-player/Cargo.toml
+cargo run --release --manifest-path spikes/embedded-player/Cargo.toml -- --auto-test --report /tmp/report.txt
+cargo run --release --manifest-path spikes/embedded-player/Cargo.toml -- --headless --width 1280 --height 720
+```
 
 ## Unsupported cases and dependencies
 
-List build/runtime requirements, driver limitations, codecs/tracks/fullscreen gaps, and maintenance cost.
+- **No zero-copy path on pinned GPUI 0.3.0.** Anything beyond the SW frame copy requires forking `gpui_renderer_wgpu`/GPUI (owner decision, ADR-level change) or replacing GPUI. `gpui_interop 0.2.1` does not bridge this.
+- **SW decode only in the spike** (`hwdec=no`): CPU cost of decode+scale+convert at 720p measured ≈1.2 ms/frame render+convert (release, this hardware, simple testsrc2 content). Real lectures (higher bitrate, film grain, 1080p+, HDR) will cost more; a 1080p SW target was not measured. The spike caps the SW target at 1280x720 device pixels, so fullscreen on a 1080p+ display upscales a ≤720p frame.
+- `MPV_RENDER_PARAM_ADVANCED_CONTROL` off: no direct-rendering to decoder textures; also `BLOCK_FOR_TARGET_TIME=0` + `video-timing-offset=0` were set for spike measurement, so A/V-sync precision of this configuration is not production-proven.
+- Subtitles: SRT verified (rendered by mpv's SW/OSD path). ASS styling, bitmap subs, forced subs untested. Track enumeration must filter empty-type `track-list` entries (phantom #4 observed).
+- Audio: default mpv audio output (PipeWire/PulseAudio on this host) — volume/mute/speed properties verified programmatically; no listening check was made. Audio-track switching changes the property correctly; perceived output unverified.
+- Suspend/resume, device-lost/driver failure, minimise/background throttling, HDR/zimg colour paths: untested/unsupported in the spike.
+- Long sessions: only ~10.5 s auto runs + one ~25 s interactive run; multi-hour stability, atlas churn over thousands of frames with `drop_image`, and memory growth are unproven.
+- Build/runtime dependencies (spike + any production SW backend): system `libmpv` (dev headers not needed at build time — the spike links `-lmpv` directly and declares the small FFI surface itself, but a production adapter should pin/verify the mpv ABI version), `ffmpeg` only for regenerating test media, and the GPUI-pinned `image`/`smallvec` crates. Runtime: Wayland session as in the root app (`gpui_platform` wayland+x11 already required).
 
 ## Decision
 
-Accepted/rejected path, ADR update, owner escalation if required, and exact next production slice.
+**Feasibility gate result: PASS for embedded playback via the measured software frame path; FAIL (by incompatibility, not by measurement) for the preferred zero-copy path on pinned GPUI 0.3.0.**
+
+Video genuinely inside a GPUI view with play/pause/seek/volume/speed, audio/subtitle enumeration and switching, resize, fullscreen, in-session replace, repeated full teardown/reopen, corrupt-media rejection with recovery, and clean process exit all work on the owner's real Wayland/NVIDIA hardware, with decode+SW-render+convert ≈1.2 ms/frame at 720p (release) and no measured main-thread stalls. That satisfies the ADR 0004 gate's functional list. It does **not** satisfy ADR 0004's preference for zero-copy render-to-texture, and the SW path's CPU/battery cost on real lecture content at higher resolutions is unmeasured.
+
+Owner escalation required before production (per Phase 01 brief, "stop and ask if the gate requires replacing GPUI" — this path doesn't require replacing GPUI, but it does require accepting or rejecting the SW trade-off):
+
+- **Option A (recommended next slice if accepted):** productionise the SW backend behind the playback adapter (narrow unsafe FFI crate, generation fencing, 720p SW cap, `hwdec` behaviour decided explicitly), keep external mpv as fallback, and re-measure with a real lecture file at its native resolution before locking defaults. ADR 0004 is then revised to accept SW-first.
+- **Option B:** fork GPUI/`gpui_renderer_wgpu` to add a DMA-buf/external-texture import and pursue libmpv GL/EGL → DMA-buf → wgpu. Larger, open-ended maintenance commitment; not attempted in this timebox.
+
+Until the owner chooses, ADR 0004 stays Proposed and no spike code merges into production paths. Exact next production slice under Option A: `platform/playback` adapter implementing the backend-independent `PlaybackSession` contract (core has no unsafe), with the spike's threads/callbacks/fences as the reference implementation and the auto-test above ported as a lifecycle test.
