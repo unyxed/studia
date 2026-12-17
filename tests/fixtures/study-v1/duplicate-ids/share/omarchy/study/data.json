@@ -1,0 +1,86 @@
+{
+  "version": 1,
+  "habits": [
+    {
+      "id": "dup-h",
+      "name": "First habit",
+      "createdDate": "2026-01-01"
+    },
+    {
+      "id": "dup-h",
+      "name": "Second habit",
+      "createdDate": "2026-01-02"
+    },
+    {
+      "id": "h-ok",
+      "name": "Unique habit",
+      "createdDate": "2026-01-03"
+    }
+  ],
+  "habitLogs": {
+    "2026-01-01": [
+      "dup-h",
+      "dup-h",
+      "h-ok"
+    ],
+    "2026-01-02": [
+      "h-ok"
+    ]
+  },
+  "tasks": [
+    {
+      "id": "dup-t",
+      "text": "First task",
+      "tag": "a",
+      "done": false,
+      "createdAt": 1767268800000
+    },
+    {
+      "id": "dup-t",
+      "text": "Second task",
+      "tag": "b",
+      "done": true,
+      "createdAt": 1767268860000
+    },
+    {
+      "id": "t-ok",
+      "text": "Unique task",
+      "tag": "",
+      "done": false,
+      "createdAt": 1767268920000
+    }
+  ],
+  "sessions": [
+    {
+      "id": "dup-s",
+      "label": "Focus",
+      "seconds": 600,
+      "endedAt": 1767268800000,
+      "date": "2026-01-01"
+    },
+    {
+      "id": "dup-s",
+      "label": "Coding",
+      "seconds": 300,
+      "endedAt": 1767268860000,
+      "date": "2026-01-01"
+    },
+    {
+      "id": "s-ok",
+      "label": "Study",
+      "seconds": 900,
+      "endedAt": 1767268920000,
+      "date": "2026-01-01"
+    }
+  ],
+  "areas": [
+    "Focus",
+    "Focus",
+    "Coding"
+  ],
+  "prefs": {
+    "focusMinutes": 25,
+    "breakMinutes": 5,
+    "lastLabel": "Focus"
+  }
+}

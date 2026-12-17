@@ -1,0 +1,62 @@
+{
+  "version": 1,
+  "lessons": {
+    "main:Course/a.mp4": {
+      "pos": 10,
+      "duration": 100,
+      "seq": 1,
+      "updatedAt": "not-a-date",
+      "seen": false,
+      "seenAt": null
+    },
+    "main:Course/b.mp4": {
+      "pos": 10,
+      "duration": 100,
+      "seq": -2,
+      "updatedAt": "2026-05-01T10:00:00+00:00",
+      "seen": true,
+      "seenAt": "garbage"
+    },
+    "main:Course/c.mp4": {
+      "pos": 25,
+      "duration": 120,
+      "seq": 2,
+      "updatedAt": "2026-05-01T10:00:00+00:00",
+      "seen": false,
+      "seenAt": null
+    }
+  },
+  "last": {
+    "lessonId": "main:Course/a.mp4",
+    "at": "yesterday-ish"
+  },
+  "days": {
+    "not-a-date": {
+      "main:Course": 100
+    },
+    "2026-05-01": {
+      "main:Course": "junk",
+      "web:x": 120
+    },
+    "2026-05-02": {
+      "web:x": -5
+    }
+  },
+  "window": {
+    "width": "wide",
+    "height": 700,
+    "pinned": "yes"
+  },
+  "downloads": {
+    "bad/path": {
+      "path": 123,
+      "size": 10,
+      "at": "bad"
+    },
+    "good/path": {
+      "path": "/nonexistent/study-fixture/good.mkv",
+      "size": 42,
+      "at": "2026-05-01T10:00:00+00:00"
+    }
+  }
+}

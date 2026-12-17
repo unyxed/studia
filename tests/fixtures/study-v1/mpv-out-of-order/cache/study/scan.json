@@ -1,0 +1,111 @@
+{
+  "version": 1,
+  "roots": {
+    "main": {
+      "courses": [
+        {
+          "id": "main:Video Course",
+          "rootId": "main",
+          "relpath": "Video Course",
+          "folderId": "main:Video Course",
+          "title": "Video Course",
+          "topic": "",
+          "lessons": [
+            {
+              "id": "main:Video Course/01 - First.mp4",
+              "relpath": "Video Course/01 - First.mp4",
+              "name": "01 - First.mp4",
+              "group": "",
+              "size": 100,
+              "mtimeNs": 1776000000000000000,
+              "title": "First",
+              "number": 1
+            },
+            {
+              "id": "main:Video Course/02 - Second.mp4",
+              "relpath": "Video Course/02 - Second.mp4",
+              "name": "02 - Second.mp4",
+              "group": "",
+              "size": 200,
+              "mtimeNs": 1776003600000000000,
+              "title": "Second",
+              "number": 2
+            }
+          ],
+          "docs": [],
+          "images": [],
+          "autoCover": ""
+        }
+      ],
+      "images": [],
+      "folders": {
+        "main:Video Course": "course"
+      },
+      "path": "~/Learning/courses",
+      "scannedAt": "2026-06-01T08:00:00+00:00"
+    },
+    "web": {
+      "courses": [
+        {
+          "id": "web:mpv001",
+          "rootId": "web",
+          "relpath": "",
+          "folderId": "",
+          "title": "Clip Course",
+          "topic": "",
+          "lessons": [
+            {
+              "id": "web:mpv001/vimeo:123456789",
+              "title": "Clip Lesson",
+              "name": "Clip Lesson",
+              "number": null,
+              "group": "",
+              "relpath": "",
+              "url": "https://vimeo.com/123456789",
+              "site": "vimeo",
+              "videoId": "123456789",
+              "available": true,
+              "source": "video",
+              "duration": 200.0
+            }
+          ],
+          "docs": [],
+          "images": [],
+          "autoCover": "",
+          "coverPath": "",
+          "sourceUrl": "https://vimeo.com/123456789",
+          "sourceKind": "video"
+        }
+      ],
+      "images": [],
+      "folders": {},
+      "sources": {
+        "web:mpv001": {
+          "fetchedAt": "2026-06-01T08:00:00+00:00",
+          "error": "",
+          "title": "Clip Course",
+          "thumbnail": ""
+        }
+      },
+      "fetchedAt": "2026-06-01T08:00:00+00:00",
+      "error": ""
+    }
+  },
+  "files": {
+    "main:Video Course/01 - First.mp4": {
+      "size": 100,
+      "mtimeNs": 1776000000000000000,
+      "duration": 600.0,
+      "error": ""
+    },
+    "main:Video Course/02 - Second.mp4": {
+      "size": 200,
+      "mtimeNs": 1776003600000000000,
+      "duration": 600.0,
+      "error": ""
+    },
+    "web:mpv001/vimeo:123456789": {
+      "duration": 200.0
+    }
+  }
+}

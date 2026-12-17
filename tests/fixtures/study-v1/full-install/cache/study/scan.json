@@ -1,0 +1,225 @@
+{
+  "version": 1,
+  "roots": {
+    "main": {
+      "courses": [
+        {
+          "id": "main:Algorithms",
+          "rootId": "main",
+          "relpath": "Algorithms",
+          "folderId": "main:Algorithms",
+          "title": "Algorithms",
+          "topic": "",
+          "lessons": [
+            {
+              "id": "main:Algorithms/1 - Arrays.mp4",
+              "relpath": "Algorithms/1 - Arrays.mp4",
+              "name": "1 - Arrays.mp4",
+              "group": "",
+              "size": 104857600,
+              "mtimeNs": 1772452800000000000,
+              "title": "Arrays",
+              "number": 1
+            },
+            {
+              "id": "main:Algorithms/2 - Graphs.mp4",
+              "relpath": "Algorithms/2 - Graphs.mp4",
+              "name": "2 - Graphs.mp4",
+              "group": "",
+              "size": 209715200,
+              "mtimeNs": 1772539200000000000,
+              "title": "Graphs",
+              "number": 2
+            },
+            {
+              "id": "main:Algorithms/Chapters/3 - Trees.mkv",
+              "relpath": "Algorithms/Chapters/3 - Trees.mkv",
+              "name": "3 - Trees.mkv",
+              "group": "Chapters",
+              "size": 52428800,
+              "mtimeNs": 1772625600000000000,
+              "title": "Trees",
+              "number": 3
+            }
+          ],
+          "docs": [
+            {
+              "relpath": "Algorithms/notes.pdf",
+              "name": "notes.pdf",
+              "size": 2048,
+              "ext": "pdf"
+            }
+          ],
+          "images": [],
+          "autoCover": ""
+        }
+      ],
+      "images": [
+        "algorithms.jpg"
+      ],
+      "folders": {
+        "main:Algorithms": "course"
+      },
+      "path": "~/Learning/courses",
+      "scannedAt": "2026-03-01T07:00:00+00:00"
+    },
+    "archive": {
+      "courses": [],
+      "images": [],
+      "folders": {},
+      "path": "~/Archive/courses",
+      "scannedAt": "2026-03-01T07:00:01+00:00"
+    },
+    "web": {
+      "courses": [
+        {
+          "id": "web:abc123",
+          "rootId": "web",
+          "relpath": "",
+          "folderId": "",
+          "title": "Web Systems",
+          "topic": "",
+          "lessons": [
+            {
+              "id": "web:abc123/youtube:vid00000001",
+              "title": "HTTP Basics",
+              "name": "HTTP Basics",
+              "number": null,
+              "group": "",
+              "relpath": "",
+              "url": "https://www.youtube.com/watch?v=vid00000001",
+              "site": "youtube",
+              "videoId": "vid00000001",
+              "available": true,
+              "source": "playlist",
+              "duration": 480.0
+            },
+            {
+              "id": "web:abc123/youtube:vid00000002",
+              "title": "Caching",
+              "name": "Caching",
+              "number": null,
+              "group": "",
+              "relpath": "",
+              "url": "https://www.youtube.com/watch?v=vid00000002",
+              "site": "youtube",
+              "videoId": "vid00000002",
+              "available": true,
+              "source": "playlist",
+              "duration": 600.0
+            }
+          ],
+          "docs": [],
+          "images": [],
+          "autoCover": "",
+          "coverPath": "",
+          "sourceUrl": "https://www.youtube.com/playlist?list=PLsynthetic123",
+          "sourceKind": "playlist"
+        },
+        {
+          "id": "web:def456",
+          "rootId": "web",
+          "relpath": "",
+          "folderId": "",
+          "title": "Systems Articles",
+          "topic": "",
+          "lessons": [
+            {
+              "id": "web:def456/web:intro",
+              "title": "Introduction",
+              "name": "Introduction",
+              "number": null,
+              "group": "Chapter 1",
+              "relpath": "",
+              "url": "https://example.invalid/guide/intro",
+              "site": "web",
+              "videoId": "intro",
+              "available": true,
+              "source": "site",
+              "duration": 0.0
+            },
+            {
+              "id": "web:def456/web:scheduling",
+              "title": "Scheduling",
+              "name": "Scheduling",
+              "number": null,
+              "group": "Chapter 1",
+              "relpath": "",
+              "url": "https://example.invalid/guide/scheduling",
+              "site": "web",
+              "videoId": "scheduling",
+              "available": true,
+              "source": "site",
+              "duration": 0.0
+            },
+            {
+              "id": "web:def456/web:memory",
+              "title": "Memory",
+              "name": "Memory",
+              "number": null,
+              "group": "Chapter 2",
+              "relpath": "",
+              "url": "https://example.invalid/guide/memory",
+              "site": "web",
+              "videoId": "memory",
+              "available": true,
+              "source": "site",
+              "duration": 0.0
+            }
+          ],
+          "docs": [],
+          "images": [],
+          "autoCover": "",
+          "coverPath": "",
+          "sourceUrl": "https://example.invalid/guide/",
+          "sourceKind": "site"
+        }
+      ],
+      "images": [],
+      "folders": {},
+      "sources": {
+        "web:abc123": {
+          "fetchedAt": "2026-03-01T07:00:02+00:00",
+          "error": "",
+          "title": "Web Systems",
+          "thumbnail": "https://example.invalid/thumb.jpg"
+        },
+        "web:def456": {
+          "fetchedAt": "2026-03-01T07:00:03+00:00",
+          "error": "",
+          "title": "Systems Articles",
+          "thumbnail": ""
+        }
+      },
+      "fetchedAt": "2026-03-01T07:00:03+00:00",
+      "error": ""
+    }
+  },
+  "files": {
+    "main:Algorithms/1 - Arrays.mp4": {
+      "size": 104857600,
+      "mtimeNs": 1772452800000000000,
+      "duration": 600.0,
+      "error": ""
+    },
+    "main:Algorithms/2 - Graphs.mp4": {
+      "size": 209715200,
+      "mtimeNs": 1772539200000000000,
+      "duration": 540.0,
+      "error": ""
+    },
+    "main:Algorithms/Chapters/3 - Trees.mkv": {
+      "size": 52428800,
+      "mtimeNs": 1772625600000000000,
+      "duration": 0.0,
+      "error": "synthetic probe error"
+    },
+    "web:abc123/youtube:vid00000001": {
+      "duration": 480.0
+    },
+    "web:abc123/youtube:vid00000002": {
+      "duration": 600.0
+    }
+  },
+  "probed": 3
+}

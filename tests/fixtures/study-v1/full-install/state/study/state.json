@@ -1,0 +1,69 @@
+{
+  "version": 1,
+  "lessons": {
+    "main:Algorithms/1 - Arrays.mp4": {
+      "pos": 300.5,
+      "duration": 600.0,
+      "seq": 7,
+      "updatedAt": "2026-03-02T12:00:00+00:00",
+      "seen": false,
+      "seenAt": null
+    },
+    "main:Algorithms/2 - Graphs.mp4": {
+      "pos": 540.0,
+      "duration": 540.0,
+      "seq": 3,
+      "updatedAt": "2026-03-03T12:00:00+00:00",
+      "seen": true,
+      "seenAt": "2026-03-03T12:00:00+00:00"
+    },
+    "web:abc123/youtube:vid00000001": {
+      "pos": 120.0,
+      "duration": 480.0,
+      "seq": 2,
+      "updatedAt": "2026-03-04T12:00:00+00:00",
+      "seen": false,
+      "seenAt": null
+    },
+    "web:abc123/youtube:vid00000002": {
+      "pos": 600.0,
+      "duration": 600.0,
+      "seq": 4,
+      "updatedAt": "2026-03-05T12:00:00+00:00",
+      "seen": true,
+      "seenAt": "2026-03-05T12:00:00+00:00"
+    },
+    "web:def456/web:intro": {
+      "pos": 0,
+      "duration": 0,
+      "seq": 1,
+      "updatedAt": "2026-03-06T12:00:00+00:00",
+      "seen": true,
+      "seenAt": "2026-03-06T12:00:00+00:00"
+    }
+  },
+  "last": {
+    "lessonId": "web:abc123/youtube:vid00000002",
+    "at": "2026-03-05T12:05:00+00:00"
+  },
+  "days": {
+    "2026-03-04": {
+      "main:Algorithms": 600
+    },
+    "2026-03-05": {
+      "web:abc123": 900
+    }
+  },
+  "window": {
+    "width": 1100,
+    "height": 720,
+    "pinned": false
+  },
+  "downloads": {
+    "web:abc123/youtube:vid00000001": {
+      "path": "/nonexistent/study-fixture/Learning/courses/Web Systems/01 - Intro [youtube-vid00000001].mkv",
+      "size": 12345678,
+      "at": "2026-03-05T13:00:00+00:00"
+    }
+  }
+}

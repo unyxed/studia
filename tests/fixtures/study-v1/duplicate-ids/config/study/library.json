@@ -1,0 +1,57 @@
+{
+  "version": 1,
+  "folders": {},
+  "courses": {},
+  "lessons": {
+    "main:Course/a.mp4": {
+      "title": "A first",
+      "bookmarks": [
+        {
+          "id": "dup-bm",
+          "at": 10,
+          "text": "first",
+          "createdAt": "2026-03-01T00:00:00+00:00"
+        },
+        {
+          "id": "dup-bm",
+          "at": 20,
+          "text": "second",
+          "createdAt": "2026-03-01T00:01:00+00:00"
+        }
+      ]
+    }
+  },
+  "roadmaps": [
+    {
+      "id": "rm-dup",
+      "title": "First RM",
+      "tasks": [],
+      "links": [],
+      "stages": [
+        {
+          "id": "stg-dup",
+          "title": "Stage One",
+          "courseIds": [
+            "main:Course",
+            "main:Course"
+          ],
+          "tasks": []
+        },
+        {
+          "id": "stg-dup",
+          "title": "Stage Two dup",
+          "courseIds": [],
+          "tasks": []
+        }
+      ]
+    },
+    {
+      "id": "rm-dup",
+      "title": "Second RM dup",
+      "stages": [],
+      "tasks": [],
+      "links": []
+    }
+  ],
+  "web": {}
+}

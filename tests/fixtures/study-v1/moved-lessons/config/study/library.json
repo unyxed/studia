@@ -1,0 +1,43 @@
+{
+  "version": 1,
+  "folders": {},
+  "courses": {
+    "main:Course": {
+      "title": "Course",
+      "order": [
+        "main:Course/Moved/01 - Intro.mp4",
+        "main:Course/02 - Next.mp4"
+      ],
+      "tasks": [],
+      "links": []
+    }
+  },
+  "lessons": {
+    "main:Course/Moved/01 - Intro.mp4": {
+      "title": "Intro (custom)",
+      "hidden": false,
+      "bookmarks": [
+        {
+          "id": "bm_moved",
+          "at": 15,
+          "text": "New location marker",
+          "createdAt": "2026-04-10T10:00:00+00:00"
+        }
+      ]
+    },
+    "main:Course/Old/99 - Gone.mp4": {
+      "title": "Gone (custom)",
+      "hidden": true,
+      "bookmarks": [
+        {
+          "id": "bm_gone",
+          "at": 5,
+          "text": "Stale marker",
+          "createdAt": "2026-04-09T10:00:00+00:00"
+        }
+      ]
+    }
+  },
+  "roadmaps": [],
+  "web": {}
+}

@@ -1,0 +1,17 @@
+{
+  "version": 1,
+  "folders": {},
+  "courses": {
+    "main:Video Course": {
+      "title": "Video Course",
+      "topic": ""
+    },
+    "web:mpv001": {
+      "title": "Clip Course",
+      "topic": ""
+    }
+  },
+  "lessons": {},
+  "roadmaps": [],
+  "web": {}
+}

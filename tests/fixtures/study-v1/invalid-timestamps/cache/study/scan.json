@@ -1,0 +1,76 @@
+{
+  "version": 1,
+  "roots": {
+    "main": {
+      "courses": [
+        {
+          "id": "main:Course",
+          "rootId": "main",
+          "relpath": "Course",
+          "folderId": "main:Course",
+          "title": "Course",
+          "topic": "",
+          "lessons": [
+            {
+              "id": "main:Course/a.mp4",
+              "relpath": "Course/a.mp4",
+              "name": "a.mp4",
+              "group": "",
+              "size": 1,
+              "mtimeNs": 1,
+              "title": "A",
+              "number": 1
+            },
+            {
+              "id": "main:Course/b.mp4",
+              "relpath": "Course/b.mp4",
+              "name": "b.mp4",
+              "group": "",
+              "size": 2,
+              "mtimeNs": 2,
+              "title": "B",
+              "number": 2
+            },
+            {
+              "id": "main:Course/c.mp4",
+              "relpath": "Course/c.mp4",
+              "name": "c.mp4",
+              "group": "",
+              "size": 3,
+              "mtimeNs": 3,
+              "title": "C",
+              "number": 3
+            }
+          ],
+          "docs": [],
+          "images": [],
+          "autoCover": ""
+        }
+      ],
+      "images": [],
+      "folders": {},
+      "path": "~/Learning/courses",
+      "scannedAt": "not-a-date"
+    }
+  },
+  "files": {
+    "main:Course/a.mp4": {
+      "size": 1,
+      "mtimeNs": 1,
+      "duration": 100.0,
+      "error": ""
+    },
+    "main:Course/b.mp4": {
+      "size": 2,
+      "mtimeNs": 2,
+      "duration": -50.0,
+      "error": ""
+    },
+    "main:Course/c.mp4": {
+      "size": 3,
+      "mtimeNs": 3,
+      "duration": 120.0,
+      "error": ""
+    }
+  }
+}

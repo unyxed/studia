@@ -1,0 +1,94 @@
+{
+  "version": 1,
+  "roots": {
+    "main": {
+      "courses": [],
+      "images": [],
+      "folders": {},
+      "path": "~/Learning/courses",
+      "scannedAt": "2026-05-01T08:01:00+00:00"
+    },
+    "web": {
+      "courses": [
+        {
+          "id": "web:prot999",
+          "rootId": "web",
+          "relpath": "",
+          "folderId": "",
+          "title": "Protected Course",
+          "topic": "",
+          "lessons": [
+            {
+              "id": "web:prot999/youtube:pvid0001",
+              "title": "Protected Playlist Video",
+              "name": "Protected Playlist Video",
+              "number": null,
+              "group": "",
+              "relpath": "",
+              "url": "https://www.youtube.com/watch?v=pvid0001",
+              "site": "youtube",
+              "videoId": "pvid0001",
+              "available": true,
+              "source": "playlist",
+              "duration": 240.0
+            },
+            {
+              "id": "web:prot999/vimeo:000000001",
+              "title": "Protected Loose Video",
+              "name": "Protected Loose Video",
+              "number": null,
+              "group": "",
+              "relpath": "",
+              "url": "https://vimeo.com/000000001",
+              "site": "vimeo",
+              "videoId": "000000001",
+              "available": true,
+              "source": "video",
+              "duration": 120.0
+            },
+            {
+              "id": "web:prot999/web:private-page",
+              "title": "Protected Page",
+              "name": "Protected Page",
+              "number": null,
+              "group": "Chapter 1",
+              "relpath": "",
+              "url": "https://fixture-user:fixture-pass@example.invalid/private-toc/page",
+              "site": "web",
+              "videoId": "private-page",
+              "available": true,
+              "source": "site",
+              "duration": 0.0
+            }
+          ],
+          "docs": [],
+          "images": [],
+          "autoCover": "",
+          "coverPath": "",
+          "sourceUrl": "https://www.youtube.com/playlist?list=PLsyntheticprotected",
+          "sourceKind": "playlist"
+        }
+      ],
+      "images": [],
+      "folders": {},
+      "sources": {
+        "web:prot999": {
+          "fetchedAt": "2026-05-01T08:01:00+00:00",
+          "error": "",
+          "title": "Protected Course",
+          "thumbnail": ""
+        }
+      },
+      "fetchedAt": "2026-05-01T08:01:00+00:00",
+      "error": ""
+    }
+  },
+  "files": {
+    "web:prot999/youtube:pvid0001": {
+      "duration": 240.0
+    },
+    "web:prot999/vimeo:000000001": {
+      "duration": 120.0
+    }
+  }
+}
