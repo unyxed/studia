@@ -4,9 +4,9 @@ This is the only implementation progress tracker. Briefs live in `docs/plans/`. 
 
 ## Current position
 
-**Phase 00 — foundation.** The project identity, private/proprietary direction, agent instructions, Quiet-informed design foundation, architecture, import contract, parity inventory, and minimal GPUI window exist. There is no database, importer, or product feature yet.
+**Phase 00 complete; Phase 01 is next.** The project identity, private/proprietary direction, agent instructions, Quiet-informed design foundation, architecture, import contract, parity inventory, and verified native GPUI window exist. There is no database, importer, or product feature yet.
 
-**Next task:** finish scaffold verification and Phase 00 native smoke check. Then execute the three timeboxed Phase 01 technical/design spikes before committing to their production implementations.
+**Next task:** execute the three timeboxed Phase 01 technical/design spikes, embedded playback first, before committing to their production implementations.
 
 ## Phase 00 — Foundation and executable plans
 
@@ -17,7 +17,7 @@ This is the only implementation progress tracker. Briefs live in `docs/plans/`. 
 - [x] Define visual DAG roadmaps, richer time insights, and embedded playback gate
 - [x] Put notes and Quiet MD integration on explicit hold
 - [x] Initialize git on `main` and create a private GitHub remote
-- [ ] Pass format, tests, clippy, check, and native-window smoke verification
+- [x] Pass format, tests, clippy, check, and native-window smoke verification
 
 ## Phase 01 — Feasibility and interaction spikes
 

@@ -30,18 +30,19 @@ The source plugin was audited at commit `32034f567c0cacf05190259c42cca8889833c0b
 
 ## Verification at handoff
 
-Passed on 2026-12-17 with Rust/Cargo 1.100.1: `cargo fmt --check`, `cargo test` (1 unit test plus empty binary/doc suites), `cargo clippy --all-targets -- -D warnings`, and `cargo check`. `git diff --check` also passed. The initial `gpui-platform` dependency typo was corrected to `gpui_platform`; clippy color literals were fixed.
+Passed on 2026-12-17 with Rust/Cargo 1.100.1 after the platform fix: `cargo fmt --check`, `cargo test` (1 unit test plus empty binary/doc suites), `cargo clippy --all-targets -- -D warnings`, `cargo check`, and `git diff --check`.
 
-Native smoke **did not pass**: `cargo run` built and left `target/debug/studia` running without an error, but `hyprctl clients -j` listed no Studia window. The owned test process was terminated. No screenshot or visual approval is claimed. Phase 00 native verification remains unchecked.
+Native smoke **passed**. Hyprland reported a mapped, visible native Wayland client with class `io.github.unyxed.studia`, title `Studia`, and `xwayland=false`. `/tmp/opencode/studia-window-verified.png` confirmed rendered Studia/title/tagline pixels. The owned test process was terminated afterward. Phase 00 is complete.
+
+Root causes and fixes are in ADR 0006: explicitly enable `gpui_platform` features `wayland` and `x11` to avoid silent headless fallback; initialize `env_logger`; explicitly use Liberation Sans because `.SystemUIFont` failed on this host. Do not regress these while extracting the theme layer.
 
 GitHub API confirms visibility `PRIVATE`, `isPrivate: true`, and default branch `main`.
 
 ## Next exact action
 
-1. Debug the GPUI 0.3.0 native window smoke failure on Wayland: reproduce with logging and compare the exact crate `examples/hello_world.rs`. Confirm window creation/error handling and GPU/session compatibility; do not mark it verified from the running process alone.
-2. Once an actual window is captured, update Phase 00 and this file.
-3. Start `docs/plans/01-technical-spikes.md`, embedded playback first. Complete `docs/spikes/embedded-playback.md` with real Wayland measurements. Do not add `gpui_interop` as if it supported pinned GPUI.
-4. Keep spikes and synthetic data out of production paths. If embedded rendering cannot meet the gate, stop and ask the owner before changing GPUI or the requirement.
+1. Start `docs/plans/01-technical-spikes.md`, embedded playback first. Complete `docs/spikes/embedded-playback.md` with real Wayland measurements. Do not add `gpui_interop` as if it supported pinned GPUI.
+2. Run roadmap-canvas and Light/Dark/System component spikes as independent tasks where safe; keep production files free of synthetic spike content.
+3. Keep spikes and synthetic data out of production paths. If embedded rendering cannot meet the gate, stop and ask the owner before changing GPUI or the requirement.
 
 ## Hazards
 

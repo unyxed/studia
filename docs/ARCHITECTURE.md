@@ -80,4 +80,4 @@ Launch processes with executable and argument arrays, never shell interpolation.
 
 ## Dependency policy
 
-GPUI and `gpui_platform` are exactly pinned at `0.3.0`; commit `Cargo.lock`. The tested toolchain is Rust/Cargo `1.100.1`, edition 2024. Add native dependencies by milestone, preferring small well-maintained crates. Record significant runtime or storage changes in an ADR.
+GPUI and `gpui_platform` are exactly pinned at `0.3.0`; commit `Cargo.lock`. `gpui_platform` must keep `wayland` and `x11` features: its defaults otherwise select a silent headless fallback even though the core `gpui` features have similar names. The scaffold explicitly uses Liberation Sans because upstream `.SystemUIFont` does not resolve on the owner’s Linux host; replace this with a tested platform font resolver during theme/component work rather than vendoring GPUI. The tested toolchain is Rust/Cargo `1.100.1`, edition 2024. Add native dependencies by milestone, preferring small well-maintained crates. Record significant runtime or storage changes in an ADR.

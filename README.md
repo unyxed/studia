@@ -4,7 +4,7 @@ A quiet desktop workspace for focused study, consistent habits, and course progr
 
 Studia is a standalone, Linux-first Rust application built with [GPUI](https://gpui.rs). It is the successor to the `unyxed.study` Omarchy plugin, not a wrapper around it. The original plugin remains untouched.
 
-**Current status:** foundation scaffold only. The window and core crate compile; product features are planned, not implemented.
+**Current status:** Phase 00 complete. The native GPUI window compiles and renders on Linux/Wayland; product features are planned, not implemented. Next: Phase 01 feasibility and interaction spikes.
 
 ## Product direction
 
