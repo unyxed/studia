@@ -63,6 +63,38 @@ Import valid cached scan/duration data as rebuildable cache to avoid unnecessary
 
 Day means the local date. Week and Month mean trailing 7 and trailing 30 local dates, not calendar week/month boundaries. Preserve manual entries and video entries as distinguishable sources while aggregating them correctly.
 
+## Schema v1 implementation (Phase 02 slices 1–3)
+
+The logical entities above are implemented as `migrations/0001_initial_schema.sql`
+(embedded via `include_str!`, applied transactionally in ascending `user_version`
+order by `src/storage/mod.rs`, with a SQLite backup-API copy written before any
+upgrade of a non-empty database). Conventions added by the implementation:
+
+- Timestamps are stored as fixed-width UTC RFC 3339 text (`YYYY-MM-DDTHH:MM:SS.fffffffffZ`)
+  so text order matches chronological order; local dates are ISO `YYYY-MM-DD` text.
+- Every entity with a legacy counterpart has a nullable `legacy_id` with its own
+  UNIQUE constraint, separate from the primary key (legacy text or fresh UUID).
+- Delete rules: owned children CASCADE (`habit_logs`, lessons' progress/bookmarks/
+  downloads/`last_playback`, roadmap nodes/edges, `course_watch_days`); references
+  that must remain as unresolved records SET NULL (a node's referenced course, a
+  course's library root, a session's focus area).
+- `focus_sessions.source` is a CHECK-constrained enum (`manual`/`focus`/`video`) and
+  imported video records keep `(source, external_key)` as a UNIQUE dedupe key.
+- Roadmap edges use opaque IDs (UUIDs for new edges) with a
+  `UNIQUE(roadmap_id, from_node_id, to_node_id)` constraint, composite foreign keys
+  that prevent cross-roadmap edges, and acyclicity enforced by
+  `storage::repo::add_roadmap_edge` inside the insertion transaction (including
+  self-loop and duplicate rejection). Canvas coordinates are nullable `layout_x`/
+  `layout_y` REAL columns and never affect progress.
+- Polymorphic owners (tasks/links) store `owner_kind` + nullable `owner_id` with a
+  CHECK tying nullability to `global`; existence of course/roadmap/stage owners is
+  enforced by repository code because one column cannot foreign-key three tables.
+- `probe_cache` is the rebuildable ffprobe cache keyed by path/size/mtime; deleting
+  it must not affect durable progress. The imported scan cache follows in the
+  importer slice as its own migration if needed.
+- `timer_preferences` is a seeded single-row table; small managed settings live in
+  `app_preferences(key, value, updated_at)`.
+
 ## Backup and recovery
 
 Before each schema migration, create a consistent SQLite backup using the SQLite backup API or a safe equivalent. Importers write only to a new empty destination. Errors leave the previous database usable. A future export feature is desirable but is not a substitute for transactional writes and tested migration recovery.

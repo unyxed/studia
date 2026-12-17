@@ -8,7 +8,7 @@ This is the only implementation progress tracker. Briefs live in `docs/plans/`. 
 
 Phase 01 spike status (merged to `main`): the Light/dark theme/component gallery spike is verified (`docs/spikes/theme-gallery.md`); embedded playback feasibility is proven via the libmpv software-frame (SW) path (`docs/spikes/embedded-playback.md`, spike crate `spikes/embedded-player/`), but ADR 0004 remains **Proposed** pending the owner's production decision (accept SW vs. fork GPUI) — it is not accepted. The native roadmap canvas/outline interaction spike is verified (`docs/spikes/roadmap.md`, spike crate `spikes/roadmap/`). The preferred zero-copy external-texture path was rejected for pinned GPUI 0.3.0. Performance findings and production boundaries from all three spikes are recorded in the spike docs; the spike crates remain standalone and outside the release path.
 
-**Next task:** Phase 02 durable core and safe import. The pending ADR 0004 owner decision does not block Phase 02, but do not commit to production embedded playback until the owner decides it.
+**Next task:** Phase 02 slices 4–5 (legacy characterization fixtures and the read-only importer). Slices 1–3 are implemented on branch `phase02-core`: XDG paths, typed errors, strong IDs, jiff-based UTC/local-date types, a single-connection SQLite worker with WAL/foreign keys/busy timeout, `user_version` migrations with pre-migration backups (`migrations/0001_initial_schema.sql`), the full v1 durable schema including the roadmap DAG (opaque UUID edge IDs, acyclicity enforced in the repository transaction), typed session sources with external dedupe keys, and repository commands for the proven invariants. The importer and UI spikes remain out of that slice. The pending ADR 0004 owner decision does not block Phase 02, but do not commit to production embedded playback until the owner decides it.
 
 ## Phase 00 — Foundation and executable plans
 
@@ -37,9 +37,9 @@ Brief: [`01-technical-spikes.md`](plans/01-technical-spikes.md)
 
 Brief: [`02-core-and-import.md`](plans/02-core-and-import.md)
 
-- [ ] XDG paths, typed errors, domain IDs/dates, secret-safe tracing
-- [ ] SQLite worker, WAL/foreign keys/busy timeout, migrations and backup
-- [ ] Durable schema including roadmap DAG/layout and typed time sources
+- [x] XDG paths, typed errors, domain IDs/dates, secret-safe tracing (secret-safe logging policy deferred to the importer slice; no core logging calls exist yet)
+- [x] SQLite worker, WAL/foreign keys/busy timeout, migrations and backup
+- [x] Durable schema including roadmap DAG/layout and typed time sources
 - [ ] Read-only legacy parsers and synthetic golden fixtures
 - [ ] Dry-run/report, transactional import, destination refusal; notes deliberately skipped
 - [ ] Import CLI and rollback/source-immutability tests
