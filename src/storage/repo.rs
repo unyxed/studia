@@ -115,6 +115,17 @@ pub fn insert_habit(conn: &Connection, habit: &NewHabit) -> Result<(), StudyErro
     Ok(())
 }
 
+fn habit_from_row(row: &rusqlite::Row<'_>) -> rusqlite::Result<HabitRecord> {
+    Ok(HabitRecord {
+        id: row.get(0)?,
+        legacy_id: row.get(1)?,
+        name: row.get(2)?,
+        created_date: row.get(3)?,
+        position: row.get(4)?,
+        archived: row.get::<_, i64>(5)? != 0,
+    })
+}
+
 /// All habits in position order.
 ///
 /// # Errors
@@ -126,19 +137,184 @@ pub fn list_habits(conn: &Connection) -> Result<Vec<HabitRecord>, StudyError> {
          FROM habits ORDER BY position, name",
     )?;
     let habits = stmt
-        .query_map([], |row| {
-            Ok(HabitRecord {
-                id: row.get(0)?,
-                legacy_id: row.get(1)?,
-                name: row.get(2)?,
-                created_date: row.get(3)?,
-                position: row.get(4)?,
-                archived: row.get::<_, i64>(5)? != 0,
+        .query_map([], habit_from_row)?
+        .collect::<Result<Vec<_>, _>>()
+        .map_err(map_db_error)?;
+    Ok(habits)
+}
+
+/// One habit by identifier, if it exists.
+///
+/// # Errors
+///
+/// [`StudyError::Database`] on query failure.
+pub fn get_habit(conn: &Connection, habit_id: &HabitId) -> Result<Option<HabitRecord>, StudyError> {
+    conn.query_row(
+        "SELECT id, legacy_id, name, created_date, position, archived \
+         FROM habits WHERE id = ?1",
+        params![habit_id],
+        habit_from_row,
+    )
+    .optional()
+    .map_err(map_db_error)
+}
+
+/// Number of stored habits (including imported and archived rows).
+///
+/// # Errors
+///
+/// [`StudyError::Database`] on query failure.
+pub fn count_habits(conn: &Connection) -> Result<i64, StudyError> {
+    conn.query_row("SELECT COUNT(*) FROM habits", [], |row| row.get(0))
+        .map_err(map_db_error)
+}
+
+/// Position for appending a new habit after all existing habits.
+///
+/// # Errors
+///
+/// [`StudyError::Database`] on query failure.
+pub fn next_habit_position(conn: &Connection) -> Result<i64, StudyError> {
+    conn.query_row(
+        "SELECT COALESCE(MAX(position) + 1, 0) FROM habits",
+        [],
+        |row| row.get(0),
+    )
+    .map_err(map_db_error)
+}
+
+/// Rename a habit.
+///
+/// # Errors
+///
+/// [`StudyError::InvalidInput`] for a blank name;
+/// [`StudyError::NotFound`] when the habit does not exist;
+/// [`StudyError::Database`] on failure.
+pub fn rename_habit(conn: &Connection, habit_id: &HabitId, name: &str) -> Result<(), StudyError> {
+    require_non_blank("name", name)?;
+    let updated = conn
+        .execute(
+            "UPDATE habits SET name = ?1 WHERE id = ?2",
+            params![name, habit_id],
+        )
+        .map_err(map_db_error)?;
+    if updated == 0 {
+        return Err(StudyError::not_found("habit", habit_id.as_str()));
+    }
+    Ok(())
+}
+
+/// Delete a habit. Its `habit_logs` rows are removed by the schema's
+/// `ON DELETE CASCADE`.
+///
+/// # Errors
+///
+/// [`StudyError::NotFound`] when the habit does not exist;
+/// [`StudyError::Database`] on failure.
+pub fn delete_habit(conn: &Connection, habit_id: &HabitId) -> Result<(), StudyError> {
+    let deleted = conn
+        .execute("DELETE FROM habits WHERE id = ?1", params![habit_id])
+        .map_err(map_db_error)?;
+    if deleted == 0 {
+        return Err(StudyError::not_found("habit", habit_id.as_str()));
+    }
+    Ok(())
+}
+
+/// A stored habit completion mark.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct HabitLogRecord {
+    /// Completed habit.
+    pub habit_id: HabitId,
+    /// Local calendar date on which the habit was completed.
+    pub local_date: LocalDate,
+}
+
+/// Whether a habit was logged complete on `date`.
+///
+/// # Errors
+///
+/// [`StudyError::Database`] on query failure.
+pub fn habit_log_exists(
+    conn: &Connection,
+    habit_id: &HabitId,
+    date: LocalDate,
+) -> Result<bool, StudyError> {
+    let found: Option<i64> = conn
+        .query_row(
+            "SELECT 1 FROM habit_logs WHERE habit_id = ?1 AND local_date = ?2",
+            params![habit_id, date],
+            |row| row.get(0),
+        )
+        .optional()
+        .map_err(map_db_error)?;
+    Ok(found.is_some())
+}
+
+/// Toggle a habit completion on `date`, returning whether it is now done.
+///
+/// The read-then-write is safe when called inside a transaction (the
+/// service wraps every command in one) or on the storage worker's single
+/// connection.
+///
+/// # Errors
+///
+/// [`StudyError::ForeignKeyViolation`] when the habit does not exist.
+pub fn toggle_habit_log(
+    conn: &Connection,
+    habit_id: &HabitId,
+    date: LocalDate,
+) -> Result<bool, StudyError> {
+    if habit_log_exists(conn, habit_id, date)? {
+        unlog_habit_day(conn, habit_id, date)?;
+        Ok(false)
+    } else {
+        log_habit_day(conn, habit_id, date)?;
+        Ok(true)
+    }
+}
+
+/// Habit IDs completed on `date`, in deterministic order.
+///
+/// # Errors
+///
+/// [`StudyError::Database`] on query failure.
+pub fn list_habit_logs_on(conn: &Connection, date: LocalDate) -> Result<Vec<HabitId>, StudyError> {
+    let mut stmt =
+        conn.prepare("SELECT habit_id FROM habit_logs WHERE local_date = ?1 ORDER BY habit_id")?;
+    let ids = stmt
+        .query_map(params![date], |row| row.get(0))?
+        .collect::<Result<Vec<_>, _>>()
+        .map_err(map_db_error)?;
+    Ok(ids)
+}
+
+/// Habit completion marks in the inclusive local-date range
+/// `[start, end]`, ordered by date then habit.
+///
+/// # Errors
+///
+/// [`StudyError::Database`] on query failure.
+pub fn list_habit_logs_between(
+    conn: &Connection,
+    start: LocalDate,
+    end: LocalDate,
+) -> Result<Vec<HabitLogRecord>, StudyError> {
+    let mut stmt = conn.prepare(
+        "SELECT habit_id, local_date FROM habit_logs \
+         WHERE local_date >= ?1 AND local_date <= ?2 \
+         ORDER BY local_date, habit_id",
+    )?;
+    let logs = stmt
+        .query_map(params![start, end], |row| {
+            Ok(HabitLogRecord {
+                habit_id: row.get(0)?,
+                local_date: row.get(1)?,
             })
         })?
         .collect::<Result<Vec<_>, _>>()
         .map_err(map_db_error)?;
-    Ok(habits)
+    Ok(logs)
 }
 
 /// Mark a habit complete on a local date. Unique per habit/date.
@@ -732,6 +908,27 @@ pub struct TaskRecord {
     pub position: i64,
 }
 
+const TASK_COLUMNS: &str =
+    "id, legacy_id, owner_kind, owner_id, text, tag, done, created_at, done_at, position";
+
+fn task_from_row(row: &rusqlite::Row<'_>) -> rusqlite::Result<TaskRecord> {
+    let kind: String = row.get(2)?;
+    let owner_id: Option<String> = row.get(3)?;
+    Ok(TaskRecord {
+        id: row.get(0)?,
+        legacy_id: row.get(1)?,
+        owner: OwnerRef::from_columns(&kind, owner_id.as_deref()).map_err(|e| {
+            rusqlite::Error::FromSqlConversionFailure(2, rusqlite::types::Type::Text, Box::new(e))
+        })?,
+        text: row.get(4)?,
+        tag: row.get(5)?,
+        done: row.get::<_, i64>(6)? != 0,
+        created_at: row.get(7)?,
+        done_at: row.get(8)?,
+        position: row.get(9)?,
+    })
+}
+
 /// Tasks owned by `owner`, in position order.
 ///
 /// # Errors
@@ -743,35 +940,244 @@ pub fn list_tasks_by_owner(
     owner: &OwnerRef,
 ) -> Result<Vec<TaskRecord>, StudyError> {
     validate_owner(conn, owner)?;
-    let mut stmt = conn.prepare(
-        "SELECT id, legacy_id, owner_kind, owner_id, text, tag, done, created_at, done_at, position \
-         FROM tasks WHERE owner_kind = ?1 AND owner_id IS ?2 ORDER BY position, id",
-    )?;
+    let sql = format!(
+        "SELECT {TASK_COLUMNS} FROM tasks \
+         WHERE owner_kind = ?1 AND owner_id IS ?2 ORDER BY position, id"
+    );
+    let mut stmt = conn.prepare(&sql)?;
     let rows = stmt
-        .query_map(params![owner.kind().as_str(), owner.id_str()], |row| {
-            let kind: String = row.get(2)?;
-            let owner_id: Option<String> = row.get(3)?;
-            Ok(TaskRecord {
-                id: row.get(0)?,
-                legacy_id: row.get(1)?,
-                owner: OwnerRef::from_columns(&kind, owner_id.as_deref()).map_err(|e| {
-                    rusqlite::Error::FromSqlConversionFailure(
-                        2,
-                        rusqlite::types::Type::Text,
-                        Box::new(e),
-                    )
-                })?,
-                text: row.get(4)?,
-                tag: row.get(5)?,
-                done: row.get::<_, i64>(6)? != 0,
-                created_at: row.get(7)?,
-                done_at: row.get(8)?,
-                position: row.get(9)?,
-            })
-        })?
+        .query_map(
+            params![owner.kind().as_str(), owner.id_str()],
+            task_from_row,
+        )?
         .collect::<Result<Vec<_>, _>>()
         .map_err(map_db_error)?;
     Ok(rows)
+}
+
+/// All global tasks (`owner_kind = 'global'`, `owner_id IS NULL`) in
+/// position order, preserving imported and newly created ordering.
+///
+/// # Errors
+///
+/// [`StudyError::Database`] on query failure.
+pub fn list_global_tasks(conn: &Connection) -> Result<Vec<TaskRecord>, StudyError> {
+    let sql = format!(
+        "SELECT {TASK_COLUMNS} FROM tasks \
+         WHERE owner_kind = 'global' AND owner_id IS NULL ORDER BY position, id"
+    );
+    let mut stmt = conn.prepare(&sql)?;
+    let rows = stmt
+        .query_map([], task_from_row)?
+        .collect::<Result<Vec<_>, _>>()
+        .map_err(map_db_error)?;
+    Ok(rows)
+}
+
+/// Global tasks carrying exactly `tag`, in position order.
+///
+/// # Errors
+///
+/// [`StudyError::Database`] on query failure.
+pub fn list_global_tasks_by_tag(
+    conn: &Connection,
+    tag: &str,
+) -> Result<Vec<TaskRecord>, StudyError> {
+    require_non_blank("tag", tag)?;
+    let sql = format!(
+        "SELECT {TASK_COLUMNS} FROM tasks \
+         WHERE owner_kind = 'global' AND owner_id IS NULL AND tag = ?1 \
+         ORDER BY position, id"
+    );
+    let mut stmt = conn.prepare(&sql)?;
+    let rows = stmt
+        .query_map(params![tag], task_from_row)?
+        .collect::<Result<Vec<_>, _>>()
+        .map_err(map_db_error)?;
+    Ok(rows)
+}
+
+/// One global task by identifier, if it exists and is global-owned.
+///
+/// # Errors
+///
+/// [`StudyError::Database`] on query failure.
+pub fn get_global_task(
+    conn: &Connection,
+    task_id: &TaskId,
+) -> Result<Option<TaskRecord>, StudyError> {
+    let sql = format!(
+        "SELECT {TASK_COLUMNS} FROM tasks \
+         WHERE id = ?1 AND owner_kind = 'global' AND owner_id IS NULL"
+    );
+    conn.query_row(&sql, params![task_id], task_from_row)
+        .optional()
+        .map_err(map_db_error)
+}
+
+/// Number of global tasks.
+///
+/// # Errors
+///
+/// [`StudyError::Database`] on query failure.
+pub fn count_global_tasks(conn: &Connection) -> Result<i64, StudyError> {
+    conn.query_row(
+        "SELECT COUNT(*) FROM tasks WHERE owner_kind = 'global' AND owner_id IS NULL",
+        [],
+        |row| row.get(0),
+    )
+    .map_err(map_db_error)
+}
+
+/// Position for a new global task placed at the front of the list
+/// (matching the legacy store's `unshift` insertion order).
+///
+/// # Errors
+///
+/// [`StudyError::Database`] on query failure.
+pub fn next_global_task_position(conn: &Connection) -> Result<i64, StudyError> {
+    conn.query_row(
+        "SELECT COALESCE(MIN(position) - 1, 0) FROM tasks \
+         WHERE owner_kind = 'global' AND owner_id IS NULL",
+        [],
+        |row| row.get(0),
+    )
+    .map_err(map_db_error)
+}
+
+/// Update the text and tag of a global task. Never touches non-global
+/// tasks: a non-global identifier is reported as not found.
+///
+/// # Errors
+///
+/// [`StudyError::InvalidInput`] for a blank text or blank tag;
+/// [`StudyError::NotFound`] when no global task has this identifier;
+/// [`StudyError::Database`] on failure.
+pub fn update_global_task(
+    conn: &Connection,
+    task_id: &TaskId,
+    text: &str,
+    tag: Option<&str>,
+) -> Result<(), StudyError> {
+    require_non_blank("text", text)?;
+    if let Some(tag) = tag {
+        require_non_blank("tag", tag)?;
+    }
+    let updated = conn
+        .execute(
+            "UPDATE tasks SET text = ?1, tag = ?2 \
+             WHERE id = ?3 AND owner_kind = 'global' AND owner_id IS NULL",
+            params![text, tag, task_id],
+        )
+        .map_err(map_db_error)?;
+    if updated == 0 {
+        return Err(StudyError::not_found("task", task_id.as_str()));
+    }
+    Ok(())
+}
+
+/// Set or clear a global task's completion state and timestamp.
+///
+/// # Errors
+///
+/// [`StudyError::InvalidInput`] when an open task is given a completion
+/// timestamp; [`StudyError::NotFound`] when no global task has this
+/// identifier; [`StudyError::Database`] on failure.
+pub fn set_global_task_done(
+    conn: &Connection,
+    task_id: &TaskId,
+    done: bool,
+    done_at: Option<InstantUtc>,
+) -> Result<(), StudyError> {
+    if !done && done_at.is_some() {
+        return Err(StudyError::invalid(
+            "done_at",
+            "an open task must not have a completion timestamp",
+        ));
+    }
+    let updated = conn
+        .execute(
+            "UPDATE tasks SET done = ?1, done_at = ?2 \
+             WHERE id = ?3 AND owner_kind = 'global' AND owner_id IS NULL",
+            params![i64::from(done), done_at, task_id],
+        )
+        .map_err(map_db_error)?;
+    if updated == 0 {
+        return Err(StudyError::not_found("task", task_id.as_str()));
+    }
+    Ok(())
+}
+
+/// Delete a global task. Non-global tasks are never touched.
+///
+/// # Errors
+///
+/// [`StudyError::NotFound`] when no global task has this identifier;
+/// [`StudyError::Database`] on failure.
+pub fn delete_global_task(conn: &Connection, task_id: &TaskId) -> Result<(), StudyError> {
+    let deleted = conn
+        .execute(
+            "DELETE FROM tasks \
+             WHERE id = ?1 AND owner_kind = 'global' AND owner_id IS NULL",
+            params![task_id],
+        )
+        .map_err(map_db_error)?;
+    if deleted == 0 {
+        return Err(StudyError::not_found("task", task_id.as_str()));
+    }
+    Ok(())
+}
+
+/// Delete all completed global tasks, returning how many rows were
+/// removed. Non-global completed tasks are untouched.
+///
+/// # Errors
+///
+/// [`StudyError::Database`] on failure.
+pub fn clear_completed_global_tasks(conn: &Connection) -> Result<usize, StudyError> {
+    conn.execute(
+        "DELETE FROM tasks \
+         WHERE owner_kind = 'global' AND owner_id IS NULL AND done = 1",
+        [],
+    )
+    .map_err(map_db_error)
+}
+
+/// Rename a tag across global tasks, returning how many rows matched.
+///
+/// # Errors
+///
+/// [`StudyError::InvalidInput`] for blank tags;
+/// [`StudyError::Database`] on failure.
+pub fn rename_global_task_tag(
+    conn: &Connection,
+    old_tag: &str,
+    new_tag: &str,
+) -> Result<usize, StudyError> {
+    require_non_blank("tag", old_tag)?;
+    require_non_blank("tag", new_tag)?;
+    conn.execute(
+        "UPDATE tasks SET tag = ?1 \
+         WHERE owner_kind = 'global' AND owner_id IS NULL AND tag = ?2",
+        params![new_tag, old_tag],
+    )
+    .map_err(map_db_error)
+}
+
+/// Remove a tag from global tasks, returning how many rows matched.
+///
+/// # Errors
+///
+/// [`StudyError::InvalidInput`] for a blank tag;
+/// [`StudyError::Database`] on failure.
+pub fn remove_global_task_tag(conn: &Connection, tag: &str) -> Result<usize, StudyError> {
+    require_non_blank("tag", tag)?;
+    conn.execute(
+        "UPDATE tasks SET tag = NULL \
+         WHERE owner_kind = 'global' AND owner_id IS NULL AND tag = ?1",
+        params![tag],
+    )
+    .map_err(map_db_error)
 }
 
 /// Data needed to create a link.
@@ -1518,5 +1924,181 @@ mod tests {
                 "timestamp {bad_ts:?} must be rejected: {err}"
             );
         }
+    }
+
+    #[test]
+    fn habit_rename_toggle_delete_and_log_queries() {
+        let conn = migrated_memory();
+        let h1 = HabitId::parse("h1").unwrap();
+        let h2 = HabitId::parse("h2").unwrap();
+        insert_habit(&conn, &habit("h1", 0)).unwrap();
+        insert_habit(&conn, &habit("h2", 1)).unwrap();
+        assert_eq!(count_habits(&conn).unwrap(), 2);
+        assert_eq!(next_habit_position(&conn).unwrap(), 2);
+        assert_eq!(get_habit(&conn, &h1).unwrap().unwrap().name, "Habit h1");
+
+        rename_habit(&conn, &h1, "Renamed").unwrap();
+        assert_eq!(get_habit(&conn, &h1).unwrap().unwrap().name, "Renamed");
+        let err = rename_habit(&conn, &HabitId::parse("ghost").unwrap(), "X").unwrap_err();
+        assert!(matches!(err, StudyError::NotFound { .. }), "{err:?}");
+        let err = rename_habit(&conn, &h1, "  ").unwrap_err();
+        assert!(matches!(err, StudyError::InvalidInput { .. }), "{err:?}");
+
+        assert!(toggle_habit_log(&conn, &h1, day("2026-01-02")).unwrap());
+        assert!(habit_log_exists(&conn, &h1, day("2026-01-02")).unwrap());
+        assert!(!toggle_habit_log(&conn, &h1, day("2026-01-02")).unwrap());
+        assert!(!habit_log_exists(&conn, &h1, day("2026-01-02")).unwrap());
+        assert!(toggle_habit_log(&conn, &h1, day("2026-01-02")).unwrap());
+        assert!(toggle_habit_log(&conn, &h1, day("2026-01-03")).unwrap());
+        assert!(toggle_habit_log(&conn, &h2, day("2026-01-02")).unwrap());
+        assert_eq!(
+            list_habit_logs_on(&conn, day("2026-01-02")).unwrap(),
+            vec![h1.clone(), h2.clone()]
+        );
+        assert_eq!(
+            list_habit_logs_between(&conn, day("2026-01-01"), day("2026-01-03"))
+                .unwrap()
+                .len(),
+            3
+        );
+
+        // Toggle off removes the mark; delete cascades remaining logs.
+        assert!(!toggle_habit_log(&conn, &h1, day("2026-01-03")).unwrap());
+        assert!(!habit_log_exists(&conn, &h1, day("2026-01-03")).unwrap());
+        delete_habit(&conn, &h1).unwrap();
+        assert!(get_habit(&conn, &h1).unwrap().is_none());
+        assert_eq!(
+            count(
+                &conn,
+                "SELECT COUNT(*) FROM habit_logs WHERE habit_id = 'h1'"
+            ),
+            0
+        );
+        assert_eq!(count(&conn, "SELECT COUNT(*) FROM habit_logs"), 1);
+        let err = delete_habit(&conn, &h1).unwrap_err();
+        assert!(matches!(err, StudyError::NotFound { .. }), "{err:?}");
+    }
+
+    #[test]
+    #[allow(clippy::too_many_lines)]
+    fn global_task_queries_and_mutations_ignore_owned_tasks() {
+        let conn = migrated_memory();
+        conn.execute(
+            "INSERT INTO courses (id, title, position) VALUES ('c1', 'Course', 0)",
+            [],
+        )
+        .unwrap();
+        let mut t1 = task("t1", OwnerRef::Global);
+        t1.tag = Some("home".to_owned());
+        insert_task(&conn, &t1).unwrap();
+        let mut t2 = task("t2", OwnerRef::Global);
+        t2.tag = Some("work".to_owned());
+        t2.done = true;
+        t2.done_at = Some(InstantUtc::parse_rfc3339("2026-01-02T00:00:00Z").unwrap());
+        t2.position = 1;
+        insert_task(&conn, &t2).unwrap();
+        let mut owned = task("t-owned", OwnerRef::Course(CourseId::parse("c1").unwrap()));
+        owned.tag = Some("home".to_owned());
+        owned.done = true;
+        insert_task(&conn, &owned).unwrap();
+        conn.execute(
+            "INSERT INTO courses (id, title, position) VALUES ('c2', 'Other', 1)",
+            [],
+        )
+        .unwrap();
+        let mut other = task("t-owned2", OwnerRef::Course(CourseId::parse("c2").unwrap()));
+        other.tag = Some("work".to_owned());
+        insert_task(&conn, &other).unwrap();
+
+        // Global rows carry NULL owner_id and stay separate from owned.
+        assert_eq!(
+            count(
+                &conn,
+                "SELECT COUNT(*) FROM tasks \
+                 WHERE owner_kind = 'global' AND owner_id IS NULL"
+            ),
+            2
+        );
+        assert_eq!(count_global_tasks(&conn).unwrap(), 2);
+        let globals = list_global_tasks(&conn).unwrap();
+        assert_eq!(globals.len(), 2);
+        assert_eq!(globals[0].id.as_str(), "t1");
+        assert_eq!(globals[1].id.as_str(), "t2");
+        assert_eq!(list_global_tasks_by_tag(&conn, "home").unwrap().len(), 1);
+        let t1_id = TaskId::parse("t1").unwrap();
+        let t2_id = TaskId::parse("t2").unwrap();
+        let owned_id = TaskId::parse("t-owned").unwrap();
+        assert_eq!(
+            get_global_task(&conn, &t1_id).unwrap().unwrap().text,
+            "Task t1"
+        );
+        assert!(get_global_task(&conn, &owned_id).unwrap().is_none());
+        assert_eq!(next_global_task_position(&conn).unwrap(), -1);
+
+        update_global_task(&conn, &t1_id, "Updated", Some("study")).unwrap();
+        let stored = get_global_task(&conn, &t1_id).unwrap().unwrap();
+        assert_eq!(stored.text, "Updated");
+        assert_eq!(stored.tag.as_deref(), Some("study"));
+        let err = update_global_task(&conn, &owned_id, "Nope", None).unwrap_err();
+        assert!(matches!(err, StudyError::NotFound { .. }), "{err:?}");
+        let err = update_global_task(&conn, &t1_id, "X", Some(" ")).unwrap_err();
+        assert!(matches!(err, StudyError::InvalidInput { .. }), "{err:?}");
+
+        let ts = InstantUtc::parse_rfc3339("2026-01-03T00:00:00Z").unwrap();
+        set_global_task_done(&conn, &t1_id, true, Some(ts)).unwrap();
+        assert!(get_global_task(&conn, &t1_id).unwrap().unwrap().done);
+        assert_eq!(
+            get_global_task(&conn, &t1_id).unwrap().unwrap().done_at,
+            Some(ts)
+        );
+        set_global_task_done(&conn, &t1_id, false, None).unwrap();
+        assert!(
+            get_global_task(&conn, &t1_id)
+                .unwrap()
+                .unwrap()
+                .done_at
+                .is_none()
+        );
+        assert!(set_global_task_done(&conn, &t1_id, false, Some(ts)).is_err());
+        let err = set_global_task_done(&conn, &owned_id, false, None).unwrap_err();
+        assert!(matches!(err, StudyError::NotFound { .. }), "{err:?}");
+
+        assert_eq!(rename_global_task_tag(&conn, "work", "job").unwrap(), 1);
+        assert_eq!(
+            get_global_task(&conn, &t2_id)
+                .unwrap()
+                .unwrap()
+                .tag
+                .as_deref(),
+            Some("job")
+        );
+        // Owned tasks keep their tags.
+        assert_eq!(
+            count(
+                &conn,
+                "SELECT COUNT(*) FROM tasks WHERE owner_kind = 'course' AND tag = 'work'"
+            ),
+            1
+        );
+        assert_eq!(remove_global_task_tag(&conn, "study").unwrap(), 1);
+        assert_eq!(get_global_task(&conn, &t1_id).unwrap().unwrap().tag, None);
+        assert_eq!(remove_global_task_tag(&conn, "missing").unwrap(), 0);
+
+        set_global_task_done(&conn, &t2_id, true, None).unwrap();
+        assert_eq!(clear_completed_global_tasks(&conn).unwrap(), 1);
+        assert!(get_global_task(&conn, &t2_id).unwrap().is_none());
+        // Owned completed tasks survive.
+        assert_eq!(
+            count(
+                &conn,
+                "SELECT COUNT(*) FROM tasks WHERE owner_kind = 'course' AND done = 1"
+            ),
+            1
+        );
+
+        delete_global_task(&conn, &t1_id).unwrap();
+        assert_eq!(list_global_tasks(&conn).unwrap().len(), 0);
+        let err = delete_global_task(&conn, &owned_id).unwrap_err();
+        assert!(matches!(err, StudyError::NotFound { .. }), "{err:?}");
     }
 }

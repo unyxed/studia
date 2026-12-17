@@ -30,6 +30,17 @@ pub enum StudyError {
     /// A uniqueness or state rule was violated.
     #[error("conflict: {0}")]
     Conflict(String),
+    /// Creating a new record would exceed a documented safety cap.
+    ///
+    /// Existing records are never truncated or deleted to satisfy a cap;
+    /// the limit applies only to new creations.
+    #[error("cannot create {entity}: limit of {limit} reached")]
+    LimitReached {
+        /// Kind of record being created (for example `"habit"`).
+        entity: &'static str,
+        /// Maximum number of records allowed for new creations.
+        limit: usize,
+    },
     /// A foreign key referenced a record that does not exist.
     #[error("referenced record does not exist: {0}")]
     ForeignKeyViolation(String),
