@@ -1,0 +1,30 @@
+[package]
+name = "theme-gallery-spike"
+version = "0.1.0"
+edition = "2024"
+description = "Phase 01 Studia theme/component spike (synthetic, not production)"
+license-file = "../../LICENSE"
+publish = false
+
+# Standalone spike crate: explicitly not part of any workspace.
+[workspace]
+
+[dependencies]
+env_logger = "0.11.8"
+gpui = "=0.3.0"
+gpui_platform = { version = "=0.3.0", features = ["wayland", "x11"] }
+
+[lib]
+name = "theme_gallery_spike"
+path = "src/lib.rs"
+
+[[bin]]
+name = "theme-gallery"
+path = "src/main.rs"
+
+[lints.rust]
+unsafe_code = "forbid"
+
+[lints.clippy]
+all = "warn"
+pedantic = "warn"
