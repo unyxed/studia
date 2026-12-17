@@ -74,9 +74,9 @@ impl InstantUtc {
     ///
     /// Returns [`StudyError::InvalidTimestamp`] on malformed input.
     pub fn parse_rfc3339(text: &str) -> Result<Self, crate::error::StudyError> {
-        text.parse::<Timestamp>()
-            .map(Self)
-            .map_err(|_| crate::error::StudyError::InvalidTimestamp(text.to_owned()))
+        text.parse::<Timestamp>().map(Self).map_err(|_| {
+            crate::error::StudyError::InvalidTimestamp(crate::redact::error_preview(text))
+        })
     }
 
     /// Unix epoch seconds.
@@ -168,7 +168,7 @@ impl LocalDate {
     pub fn parse(text: &str) -> Result<Self, crate::error::StudyError> {
         text.parse::<Date>()
             .map(Self)
-            .map_err(|_| crate::error::StudyError::InvalidDate(text.to_owned()))
+            .map_err(|_| crate::error::StudyError::InvalidDate(crate::redact::error_preview(text)))
     }
 
     /// Local date containing `instant` in timezone `tz`.

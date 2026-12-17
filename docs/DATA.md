@@ -95,6 +95,54 @@ upgrade of a non-empty database). Conventions added by the implementation:
 - `timer_preferences` is a seeded single-row table; small managed settings live in
   `app_preferences(key, value, updated_at)`.
 
+## Schema v2 implementation (Phase 02 importer slices 5–6)
+
+`migrations/0002_import_support_and_timestamp_guards.sql` adds what the importer
+needs without mutating v1:
+
+- `lessons` gains `group_name`, `source_url` (always credential-free), `site`, and
+  `external_id` columns for scan/web lesson provenance.
+- `probe_cache` gains an `error` column: a cached probe failure imports as a
+  rebuildable cache row carrying its (redacted) message, never as a successful
+  0-second duration.
+- New `library_folders` (from `library.json` folder layouts), `web_sources`
+  (credential-free source definitions with a `requires_auth` flag; passwords are
+  never stored), and `scan_docs` (cached course documents) tables.
+- Timestamp/date format guards: SQLite cannot add CHECKs to existing tables via
+  `ALTER TABLE`, so v2 installs equivalent BEFORE INSERT/UPDATE triggers that
+  enforce the v1 storage formats — instants must be fixed-width
+  `YYYY-MM-DDTHH:MM:SS.fffffffffZ` (30 chars, real calendar validity via a
+  `strftime` round-trip) and local dates must be real `YYYY-MM-DD` dates.
+  Every round-trip comparison is wrapped in `COALESCE(..., 0)`: for garbage
+  inputs `strftime` returns NULL, and an unwrapped NULL comparison would
+  make the trigger's WHEN clause NULL (treated as false), silently passing
+  invalid rows. The repository boundary additionally validates through the
+  repository boundary additionally validates through the typed
+  `InstantUtc`/`LocalDate` types, so well-typed writes cannot produce a
+  non-conforming string; the triggers are the database-level backstop for raw
+  writes. (Rebuilding every table to add literal CHECKs was rejected as riskier
+  than the trigger form for no behavioral gain.)
+
+Repository hardening landed with the importer (`src/storage/repo.rs`):
+`insert_task`/`insert_link` validate polymorphic owners through
+`validate_owner` (course/roadmap must exist; a stage owner must be a roadmap
+node of kind `stage`) because one `owner_id` column cannot foreign-key three
+tables. Owner deletion cleans up polymorphically-owned rows in one
+transaction per operation (`delete_course`/`delete_roadmap`/
+`delete_roadmap_node` take `&mut Connection` and commit or roll back as a
+unit): `delete_course` removes course-owned tasks/links (schema cascades
+handle lessons/progress/bookmarks/downloads/watch-days and SET NULLs roadmap
+course references), `delete_roadmap` removes roadmap- and stage-owned
+tasks/links, and `delete_roadmap_node` removes stage-owned tasks/links.
+Migration `0002` was corrected in place for the COALESCE trigger fix while
+still on the unmerged importer branch; once merged it is immutable like
+`0001` and later fixes need a forward migration.
+Secret-safe error handling lives in `src/redact.rs`: credential-bearing URLs
+are redacted (`https://***@host/...`) for display and stripped for storage,
+secret-looking query parameters are masked, and user input embedded in errors
+is whitespace-collapsed and truncated. `InstantUtc`/`LocalDate` parse errors
+use the same preview helper.
+
 ## Backup and recovery
 
 Before each schema migration, create a consistent SQLite backup using the SQLite backup API or a safe equivalent. Importers write only to a new empty destination. Errors leave the previous database usable. A future export feature is desirable but is not a substitute for transactional writes and tested migration recovery.

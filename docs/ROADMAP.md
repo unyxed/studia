@@ -4,11 +4,11 @@ This is the only implementation progress tracker. Briefs live in `docs/plans/`. 
 
 ## Current position
 
-**Phase 00 complete; all Phase 01 spikes complete; Phase 02 items 1–4 done.** The project identity, private/proprietary direction, agent instructions, Quiet-informed design foundation, architecture, import contract, parity inventory, and verified native GPUI window exist. The headless durable core (XDG paths, typed errors, strong IDs/domain dates, single-worker SQLite, schema v1) and the synthetic Study v1 characterization fixtures are merged to `main`. There is no importer or product feature yet.
+**Phase 00 complete; all Phase 01 spikes complete; Phase 02 items 1–4 done on `main`, slices 5–6 (importer + CLI) implemented on `phase02-importer`.** The project identity, private/proprietary direction, agent instructions, Quiet-informed design foundation, architecture, import contract, parity inventory, and verified native GPUI window exist. The headless durable core (XDG paths, typed errors, strong IDs/domain dates, single-worker SQLite, schema v1+v2) and the synthetic Study v1 characterization fixtures are on `main`; the importer branch adds the read-only transactional importer, `studia import` CLI, schema v2 import-support tables with timestamp/date trigger guards, repository owner validation/cleanup, and secret-safe redaction. There are no product features yet, and the manual real-data-copy rehearsal is still outstanding.
 
 Phase 01 spike status (merged to `main`): the Light/dark theme/component gallery spike is verified (`docs/spikes/theme-gallery.md`); embedded playback feasibility is proven via the libmpv software-frame (SW) path (`docs/spikes/embedded-playback.md`, spike crate `spikes/embedded-player/`), but ADR 0004 remains **Proposed** pending the owner's production decision (accept SW vs. fork GPUI) — it is not accepted. The native roadmap canvas/outline interaction spike is verified (`docs/spikes/roadmap.md`, spike crate `spikes/roadmap/`). The preferred zero-copy external-texture path was rejected for pinned GPUI 0.3.0. Performance findings and production boundaries from all three spikes are recorded in the spike docs; the spike crates remain standalone and outside the release path.
 
-**Next task:** Phase 02 importer slices 5–6 (dry-run/report, transactional import, destination refusal, then the import CLI and rollback/source-immutability tests). Items 1–4 are merged to `main`: slices 1–3 (`phase02-core`, `fb90e74`) delivered XDG paths, typed errors, strong IDs, jiff-based UTC/local-date types, a single-connection SQLite worker with WAL/foreign keys/busy timeout, `user_version` migrations with pre-migration backups (`migrations/0001_initial_schema.sql`), the full v1 durable schema including the roadmap DAG (opaque UUID edge IDs, acyclicity enforced in the repository transaction), typed session sources with external dedupe keys, and repository commands for the proven invariants; slice 4 (`phase02-fixtures`, `3264846`) delivered the synthetic golden characterization fixtures under `tests/fixtures/study-v1/` with `EXPECTED.md` manifest honesty tests (read-only parsers themselves land with the importer). Core reviewer nonblocking gaps are recorded in `docs/HANDOFF.md` and assigned to the importer/Phase 03. The pending ADR 0004 owner decision does not block Phase 02, but do not commit to production embedded playback until the owner decides it.
+**Next task:** review/merge `phase02-importer`, then Phase 03 (Today/tasks). Slices 5–6 delivered the importer (`src/importer.rs`: explicit fixture-layout roots, read-only sources, dry-run/report, destination refusal, staged single-transaction publish with rollback, notes skipped without reading, passwords never imported, scan cache to `probe_cache`), the `studia import` CLI (handled before GPUI; no auto-import on GUI launch), schema v2, repository owner-validation/delete-cleanup hardening, and `src/redact.rs` secret-safe previews. All assigned core reviewer gaps are landed (see `docs/HANDOFF.md`). Still outstanding: the manual import rehearsal against a copy of real legacy data before calling migration complete (never commit that data/report). The pending ADR 0004 owner decision does not block Phase 02, but do not commit to production embedded playback until the owner decides it.
 
 ## Phase 00 — Foundation and executable plans
 
@@ -37,12 +37,12 @@ Brief: [`01-technical-spikes.md`](plans/01-technical-spikes.md)
 
 Brief: [`02-core-and-import.md`](plans/02-core-and-import.md)
 
-- [x] XDG paths, typed errors, domain IDs/dates, secret-safe tracing (secret-safe logging policy deferred to the importer slice; no core logging calls exist yet)
+- [x] XDG paths, typed errors, domain IDs/dates, secret-safe tracing/redaction (`src/redact.rs`, landed with the importer slice)
 - [x] SQLite worker, WAL/foreign keys/busy timeout, migrations and backup
 - [x] Durable schema including roadmap DAG/layout and typed time sources
 - [x] Synthetic golden fixtures (`tests/fixtures/study-v1/`, `EXPECTED.md` manifest + honesty tests; read-only legacy parsers land with the importer slices below)
-- [ ] Dry-run/report, transactional import, destination refusal; notes deliberately skipped (importer slice 5, next)
-- [ ] Import CLI and rollback/source-immutability tests (importer slice 6, next)
+- [x] Dry-run/report, transactional import, destination refusal; notes deliberately skipped (importer slice 5)
+- [x] Import CLI and rollback/source-immutability tests (importer slice 6)
 
 **Exit:** a copied representative legacy installation imports accurately and works without legacy caches/files (except user-owned media/downloads).
 
