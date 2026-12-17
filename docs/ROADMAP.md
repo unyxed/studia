@@ -8,7 +8,7 @@ This is the only implementation progress tracker. Briefs live in `docs/plans/`. 
 
 Phase 01 spike status (merged to `main`): the Light/dark theme/component gallery spike is verified (`docs/spikes/theme-gallery.md`); embedded playback feasibility is proven via the libmpv software-frame (SW) path (`docs/spikes/embedded-playback.md`, spike crate `spikes/embedded-player/`), but ADR 0004 remains **Proposed** pending the owner's production decision (accept SW vs. fork GPUI) — it is not accepted. The native roadmap canvas/outline interaction spike is verified (`docs/spikes/roadmap.md`, spike crate `spikes/roadmap/`). The preferred zero-copy external-texture path was rejected for pinned GPUI 0.3.0. Performance findings and production boundaries from all three spikes are recorded in the spike docs; the spike crates remain standalone and outside the release path.
 
-**Next task:** Phase 03 (Today/tasks + production theme system). `phase02-importer` (`1512740`, reviewer APPROVED) is merged to `main` (merge `f119da9`, no conflicts). Slices 5–6 delivered the importer (`src/importer.rs`: explicit fixture-layout roots, read-only sources, dry-run/report, destination refusal, staged single-transaction publish with rollback, notes skipped without reading, passwords never imported, scan cache to `probe_cache`), the `studia import` CLI (handled before GPUI; no auto-import on GUI launch), schema v2, repository owner-validation/delete-cleanup hardening, and `src/redact.rs` secret-safe previews. All assigned core reviewer gaps are landed (see `docs/HANDOFF.md`). Still outstanding and explicitly open: the manual import rehearsal against a COPY of real legacy data, pending owner-run before calling migration complete (never commit that data/report; fixtures cover synthetic cases only). The pending ADR 0004 owner decision does not block Phase 03, but do not commit to production embedded playback until the owner decides it.
+**Next task:** merge `phase03-theme-shell`, then Today UI wiring. `phase03-today-domain` (`6174f13`, approved) is merged to `main` (merge `1b3989f`, no conflicts): the headless Today domain/services are done, while UI wiring is still pending (see Phase 03 below — UI items remain unchecked). Slices 5–6 delivered the importer (`src/importer.rs`: explicit fixture-layout roots, read-only sources, dry-run/report, destination refusal, staged single-transaction publish with rollback, notes skipped without reading, passwords never imported, scan cache to `probe_cache`), the `studia import` CLI (handled before GPUI; no auto-import on GUI launch), schema v2, repository owner-validation/delete-cleanup hardening, and `src/redact.rs` secret-safe previews. All assigned core reviewer gaps are landed (see `docs/HANDOFF.md`). Still outstanding and explicitly open: the manual import rehearsal against a COPY of real legacy data, pending owner-run before calling migration complete (never commit that data/report; fixtures cover synthetic cases only). The pending ADR 0004 owner decision does not block Phase 03, but do not commit to production embedded playback until the owner decides it.
 
 ## Phase 00 — Foundation and executable plans
 
@@ -52,8 +52,8 @@ Brief: [`02-core-and-import.md`](plans/02-core-and-import.md)
 Brief: [`03-daily-focus-summary.md`](plans/03-daily-focus-summary.md)
 
 - [ ] Quiet-inspired native navigation and shared light/dark/system UI primitives
-- [ ] Habits CRUD/toggle, Today/Yesterday, created-date and streak rules
-- [ ] Task CRUD/done/clear, inline tags, filters, global tag operations
+- [x] Habits CRUD/toggle, Today/Yesterday, created-date and streak rules (headless domain/services landed in `phase03-today-domain`; UI wiring pending)
+- [x] Task CRUD/done/clear, inline tags, filters, global tag operations (headless domain/services landed in `phase03-today-domain`; UI wiring pending)
 - [ ] Empty/error/loading states and complete keyboard workflows
 
 ## Phase 04 — Timer
